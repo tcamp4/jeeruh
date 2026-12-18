@@ -35,10 +35,13 @@ function Setup() {
   const config = JSON.stringify(
     {
       mcpServers: {
-        jeeruh: {
+        backlogbear: {
           command: 'node',
-          args: ['--experimental-strip-types', '/absolute/path/to/jeeruh/server/mcp.ts'],
-          env: { JEERUH_URL: location.origin, JEERUH_TOKEN_FILE: '/absolute/path/to/jeeruh.token' },
+          args: ['--experimental-strip-types', '/absolute/path/to/backlogbear/server/mcp.ts'],
+          env: {
+            BACKLOGBEAR_URL: location.origin,
+            BACKLOGBEAR_TOKEN_FILE: '/absolute/path/to/backlogbear.token',
+          },
         },
       },
     },
@@ -49,8 +52,8 @@ function Setup() {
     <div className="stack dev-setup">
       <h3>Connect an MCP client</h3>
       <p className="hint">
-        Run <code>npm ci</code> in your Jeeruh checkout with Node.js 24. Save a project token in a private
-        file outside the checkout. Replace both paths below in your client configuration.
+        Run <code>npm ci</code> in your Backlog Bear checkout with Node.js 24. Save a project token in a
+        private file outside the checkout. Replace both paths below in your client configuration.
       </p>
       <div className="client-config">
         <div>
@@ -73,14 +76,14 @@ function Setup() {
       </div>
       <p className="hint">
         Restart your client and ask for a sprint summary. Read-only tools are on by default. Writes also need
-        a write token and <code>JEERUH_MCP_WRITE=true</code> in the client environment.
+        a write token and <code>BACKLOGBEAR_MCP_WRITE=true</code> in the client environment.
       </p>
       <p className="hint">
         The connected client can send results to its own model. Use a client approved for your data.
       </p>
       <a
         className="link"
-        href="https://github.com/tcamp4/jeeruh/blob/main/docs/developers.md"
+        href="https://github.com/tcamp4/backlogbear/blob/main/docs/developers.md"
         rel="noreferrer"
         target="_blank"
       >
@@ -282,7 +285,7 @@ export function DeveloperAccess() {
                 </div>
                 {scope === 'write' && (
                   <p className="notice">
-                    This token can change issues as you without an approval dialog in Jeeruh.
+                    This token can change issues as you without an approval dialog in Backlog Bear.
                   </p>
                 )}
                 {!window.isSecureContext && <p className="error">Use HTTPS or loopback to create a token.</p>}

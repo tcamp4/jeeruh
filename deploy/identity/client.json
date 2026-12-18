@@ -1,9 +1,9 @@
 {
-  "clientId": "jeeruh",
+  "clientId": "backlogbear",
   "protocol": "openid-connect",
   "publicClient": false,
   "clientAuthenticatorType": "client-secret",
-  "redirectUris": ["https://jeeruh.hospital.test/api/sso/callback"],
+  "redirectUris": ["https://backlogbear.hospital.test/api/sso/callback"],
   "standardFlowEnabled": true,
   "implicitFlowEnabled": false,
   "directAccessGrantsEnabled": false,
@@ -12,7 +12,7 @@
   "attributes": {"pkce.code.challenge.method": "S256"},
   "defaultClientScopes": ["profile", "email", "acr"],
   "protocolMappers": [{
-    "name": "jeeruh-access-groups",
+    "name": "backlogbear-access-groups",
     "protocol": "openid-connect",
     "protocolMapper": "oidc-group-membership-mapper",
     "config": {

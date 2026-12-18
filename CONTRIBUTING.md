@@ -1,6 +1,6 @@
-# Contributing to Jeeruh
+# Contributing to Backlog Bear
 
-Use Node.js 24. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `JEERUH_DEMO=false` and a dedicated `JEERUH_DB` development path. Restart the dev server after server-side edits.
+Use Node.js 24. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `BACKLOGBEAR_DEMO=false` and a dedicated `BACKLOGBEAR_DB` development path. Restart the dev server after server-side edits.
 
 ## Code map
 
@@ -13,7 +13,7 @@ Use Node.js 24. Install with `npm ci`, then start the seeded development workspa
 - `server/actions.ts` applies workspace edits. `server/workflows.ts` validates fields and transitions, runs automation rules and records observations.
 - `server/files.ts` validates supporting files and checks access for upload, removal and download.
 - `server/agent.ts` and `server/triage.ts` implement model integration and local analysis.
-- [Build with Jeeruh](docs/developers.md) covers developer tokens, the standup client and extending the API. `server/catalog.ts` defines the request schemas used by HTTP, MCP and OpenAPI. `server/integrations.ts` scopes reads and routes writes through `server/changes.ts`.
+- [Build with Backlog Bear](docs/developers.md) covers developer tokens, the standup client and extending the API. `server/catalog.ts` defines the request schemas used by HTTP, MCP and OpenAPI. `server/integrations.ts` scopes reads and routes writes through `server/changes.ts`.
 - `src/ProjectActions.tsx` binds project settings to the project selected in the menu. Workspace settings live in `src/Overlays.tsx`.
 - `tests/` exercises the actual HTTP API against in-memory databases. The model fixture runs on loopback. The MCP tests launch the adapter using the official client SDK and exercise the [example](examples/standup.mjs).
 

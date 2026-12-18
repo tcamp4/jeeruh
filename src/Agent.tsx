@@ -128,11 +128,11 @@ export function Agent({ prompt }: { prompt?: string }) {
   }
 
   return (
-    <Modal label="Jeeruh AI" className="drawer">
+    <Modal label="Backlog Bear AI" className="drawer">
       <div className="modal-title">
         <h2>
           <Spark size={21} />
-          Jeeruh AI
+          Backlog Bear AI
         </h2>
         <button
           className="icon"
@@ -160,9 +160,7 @@ export function Agent({ prompt }: { prompt?: string }) {
       <div className="chat" ref={scroll}>
         {thread.length === 0 && (
           <div className="starters">
-            <div className="agent-orb">
-              <Spark size={35} />
-            </div>
+            <img className="agent-bear" src="/backlogbear.svg" alt="" />
             <h2>How can I help?</h2>
             <p>Explore {project.name}, plan the sprint or draft changes. You review every edit.</p>
             {starters.map(([label, Icon]) => (
@@ -179,7 +177,7 @@ export function Agent({ prompt }: { prompt?: string }) {
             <div className="bubble">{prompt}</div>
             <div className="response">
               <Spark size={17} />
-              Jeeruh
+              Backlog Bear
             </div>
             {error ? (
               <div className="error">{error}</div>
@@ -275,7 +273,7 @@ export function Agent({ prompt }: { prompt?: string }) {
                   Use my API key for this chat
                 </label>
                 {!window.isSecureContext && (
-                  <p className="hint">Open Jeeruh over HTTPS or loopback to use your own key.</p>
+                  <p className="hint">Open Backlog Bear over HTTPS or loopback to use your own key.</p>
                 )}
                 {personal && (
                   <>
@@ -290,8 +288,8 @@ export function Agent({ prompt }: { prompt?: string }) {
                       onChange={(e) => setKey(e.target.value)}
                     />
                     <p className="hint">
-                      Sent through Jeeruh to <b>{data.personalKeyOrigin}</b>. Cleared when you close or reset
-                      the chat.
+                      Sent through Backlog Bear to <b>{data.personalKeyOrigin}</b>. Cleared when you close or
+                      reset the chat.
                     </p>
                   </>
                 )}
@@ -305,8 +303,8 @@ export function Agent({ prompt }: { prompt?: string }) {
             rows={2}
             maxLength={3000}
             data-focus=""
-            placeholder="Ask Jeeruh anything…"
-            aria-label="Ask Jeeruh a question"
+            placeholder="Ask Backlog Bear anything…"
+            aria-label="Ask Backlog Bear a question"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

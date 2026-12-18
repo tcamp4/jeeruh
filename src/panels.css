@@ -10,7 +10,7 @@ select {
   box-shadow: 0 1px 2px #1e1b3505;
   padding: 8px 10px;
   outline: none;
-  accent-color: var(--purple);
+  accent-color: var(--accent);
   line-height: 1.4;
   font-size: 14px;
   font-weight: 440;
@@ -23,8 +23,8 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #a08bf6;
-  box-shadow: 0 0 0 3px #704efa12;
+  border-color: #e88757;
+  box-shadow: 0 0 0 3px #cf502412;
 }
 input:disabled,
 textarea:disabled,
@@ -192,7 +192,7 @@ label.check {
 }
 .welcome {
   padding: 30px 16px;
-  background: radial-gradient(ellipse at 50% 0%, #eae6ff, transparent 65%), #f7f8fc;
+  background: radial-gradient(ellipse at 50% 0%, #ffece1, transparent 65%), #f7f8fc;
 }
 .auth {
   width: min(410px, 100%);
@@ -291,7 +291,7 @@ label.check {
   border-radius: 11px;
 }
 .icon-options button[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--purple);
+  box-shadow: 0 0 0 2px var(--accent);
   background: var(--pale);
 }
 .date-fields label,
@@ -313,7 +313,7 @@ label.check {
 .settings h3 svg,
 .issue-agent,
 .drawer .spark {
-  color: var(--purple);
+  color: var(--accent);
 }
 .settings code {
   border-radius: 4px;
@@ -472,7 +472,7 @@ textarea.description:focus {
 .add-comment button {
   position: absolute;
   right: 8px;
-  color: var(--purple);
+  color: var(--accent);
 }
 .modal.search-modal {
   width: min(605px, 95vw);
@@ -511,7 +511,7 @@ textarea.description:focus {
 }
 .search-results button.picked {
   background: var(--pale);
-  color: var(--purple);
+  color: var(--accent);
 }
 .search-results button > svg {
   margin-left: auto;
@@ -575,27 +575,19 @@ textarea.description:focus {
   padding: 22px 24px;
   overflow: auto;
   scrollbar-width: thin;
-  background: radial-gradient(ellipse at 70% 10%, #f9f7ff, transparent 65%);
+  background: radial-gradient(ellipse at 70% 10%, #fff9f5, transparent 65%);
 }
 .starters {
   padding-top: clamp(5px, 8vh, 120px);
   max-width: 340px;
   margin: 0 auto;
 }
-.agent-orb {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #93adff, #663eea 45%, #c481f5 85%, #fcbded);
-  width: 62px;
-  height: 62px;
-  box-shadow:
-    0 6px 26px #6d44ee38,
-    inset 0 0 8px #ffffff75;
-  border-radius: 22px;
-  margin-bottom: 24px;
-}
-.agent-orb .spark {
-  color: white;
+.agent-bear {
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 0 0 16px -4px;
+  filter: drop-shadow(0 6px 9px #b73b441c);
 }
 .starters h2 {
   font: 780 26px Manrope;
@@ -622,12 +614,12 @@ textarea.description:focus {
 }
 .starters button:hover {
   background: #faf9ff;
-  border-color: #d3c8fb;
+  border-color: #f1c9b2;
 }
 .starters button svg {
   width: 18px;
   height: 18px;
-  color: var(--purple);
+  color: var(--accent);
 }
 .starters button svg:last-child {
   margin-left: auto;
@@ -639,7 +631,7 @@ textarea.description:focus {
 }
 .bubble {
   border-radius: 17px 17px 3px 17px;
-  background: #eee9ff;
+  background: #ffede3;
   padding: 10px 15px;
   margin-left: auto;
   max-width: 90%;
@@ -701,7 +693,7 @@ textarea.description:focus {
 .proposal-result {
   font-size: 13px;
   font-weight: 620;
-  color: var(--purple);
+  color: var(--accent);
 }
 .proposal-list .inline-actions {
   justify-content: flex-end;
@@ -719,8 +711,8 @@ textarea.description:focus {
   box-shadow: 0 4px 16px #2a194909;
 }
 .prompt:focus-within {
-  border-color: #9280e4;
-  box-shadow: 0 0 0 3px #6d45ee0e;
+  border-color: #d37853;
+  box-shadow: 0 0 0 3px #b240240e;
 }
 .prompt textarea,
 .prompt textarea:focus {
@@ -743,7 +735,7 @@ textarea.description:focus {
   overflow-wrap: anywhere;
 }
 .agent-mode:hover {
-  color: var(--purple);
+  color: var(--accent);
 }
 .drawer .toast {
   left: auto;
@@ -863,7 +855,7 @@ textarea.description:focus {
 .notification i {
   width: 7px;
   height: 7px;
-  background: var(--purple);
+  background: var(--accent);
   border-radius: 50%;
 }
 .calendar > .section-head {
@@ -901,14 +893,14 @@ textarea.description:focus {
 }
 .cal-day:hover {
   background: var(--pale);
-  color: var(--purple);
+  color: var(--accent);
 }
 .calendar-grid .other {
   color: #a2a3b0;
   background: #fafafd;
 }
 .today .cal-day {
-  background: var(--purple);
+  background: var(--accent);
   color: white;
 }
 .cal-issue {
@@ -920,14 +912,14 @@ textarea.description:focus {
   border-radius: 5px;
   font-size: 12px;
   font-weight: 560;
-  color: #5e3fd6;
+  color: #9f361d;
   background: var(--pale);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .cal-issue:hover {
-  background: #e2dbff;
+  background: #ffd6bf;
 }
 .timeline-wrap {
   overflow: auto;
@@ -951,7 +943,7 @@ textarea.description:focus {
   text-align: center;
 }
 .timeline-head .now {
-  color: var(--purple);
+  color: var(--accent);
   font-weight: 700;
 }
 .timeline-head > span:first-child,
@@ -984,7 +976,7 @@ textarea.description:focus {
 }
 .time-bar {
   height: 24px;
-  background: #e7e0ff;
+  background: #ffdeca;
   min-width: 53px;
   border-radius: 0 6px 6px 0;
 }
@@ -1072,7 +1064,7 @@ textarea.description:focus {
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: #8a71ed;
+  background: #c36741;
   transition: width 0.2s;
 }
 .load-track i.limit {
@@ -1258,7 +1250,7 @@ textarea.description:focus {
 }
 .upload:hover,
 .upload:focus-within {
-  color: var(--purple);
+  color: var(--accent);
 }
 .upload input {
   position: absolute;
@@ -1298,13 +1290,13 @@ textarea.description:focus {
   text-align: left;
 }
 .security-links button:hover {
-  border-color: #c9bdf7;
+  border-color: #ecb599;
   background: #faf9ff;
 }
 .security-links button > svg:first-child,
 .security-grid svg,
 .security-panel .modal-title svg:first-child {
-  color: var(--purple);
+  color: var(--accent);
   width: 20px;
 }
 .security-links span {

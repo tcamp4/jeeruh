@@ -69,7 +69,7 @@ presets.forEach((btn) =>
     commands.textContent = ai ? initial : initial.replace(' -f compose.ai.yaml', '')
     note.firstChild.textContent = ai
       ? 'The first run downloads 1.12 GB of model weights. Open '
-      : 'This starts Jeeruh without a language model. Open '
+      : 'This starts Backlog Bear without a language model. Open '
     copy.querySelector('span').textContent = 'Copy'
   }),
 )

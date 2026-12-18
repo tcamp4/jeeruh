@@ -1,6 +1,6 @@
 apiVersion: batch/v1
 kind: CronJob
-metadata: {name: backup, namespace: jeeruh}
+metadata: {name: backup, namespace: backlogbear}
 spec:
   schedule: "15 2 * * *"
   timeZone: Etc/UTC
@@ -20,7 +20,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: backup
-              image: jeeruh-backup:0.5.0
+              image: backlogbear-backup:0.5.1
               imagePullPolicy: Never
               securityContext:
                 allowPrivilegeEscalation: false

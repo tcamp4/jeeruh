@@ -8,7 +8,7 @@ const site = fileURLToPath(new URL('.', import.meta.url))
 const out = site + 'dist/'
 const root = site + '../'
 await mkdir(out, { recursive: true })
-const repo = 'https://github.com/tcamp4/jeeruh'
+const repo = 'https://github.com/tcamp4/backlogbear'
 const html = await readFile(site + 'index.html', 'utf8')
 const page = html.replaceAll('@repo', repo).replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (!Object.hasOwn(icons, name)) throw new Error('Unknown icon ' + name)
@@ -20,7 +20,7 @@ for (const file of ['site.css', 'site.js', 'sky.js', 'robots.txt', 'sitemap.xml'
   await cp(site + file, out + file)
 }
 for (const [from, to] of [
-  ['public/jeeruh.svg', 'jeeruh.svg'],
+  ['public/backlogbear.svg', 'backlogbear.svg'],
   ['public/third-party.txt', 'third-party.txt'],
   ['docs/board.webp', 'board.webp'],
   ['node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2', 'manrope.woff2'],

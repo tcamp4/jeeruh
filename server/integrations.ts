@@ -175,7 +175,7 @@ export async function callIntegration(
       try {
         results = search({ me, members, projects: [project], issues }, query)
       } catch {
-        throw new Problem('Check your Jeeruh query syntax.')
+        throw new Problem('Check your Backlog Bear query syntax.')
       }
       const page = results.slice(offset, offset + limit)
       await record(page.map((i) => i.id))

@@ -1,10 +1,10 @@
-# Jeeruh artwork
+# Backlog Bear artwork
 
-The original demo art was generated with the built-in image generation tool and encoded as WebP. The portraits depict fictional people. The mark in [public/jeeruh.svg](../public/jeeruh.svg) is a custom vector. The app serves all art, fonts, and icons locally. Font and component notices are in [public/third-party.txt](../public/third-party.txt).
+The original demo art was generated with the built-in image generation tool and encoded as WebP. The portraits depict fictional people. The mark in [public/backlogbear.svg](../public/backlogbear.svg) is a custom vector. The app serves all art, fonts, and icons locally. Font and component notices are in [public/third-party.txt](../public/third-party.txt).
 
 ## Public website
 
-The two ribbons on the marketing page are drawn in [sky.js](../site/sky.js). The product tour and social preview are captures of Jeeruh with fictional data. The website additionally serves [Instrument Serif Italic](https://github.com/Instrument/instrument-serif) locally under the SIL Open Font License. The website build includes its license in `instrument-license.txt`.
+The two ribbons on the marketing page are drawn in [sky.js](../site/sky.js). The product tour and social preview are captures of Backlog Bear with fictional data. The website additionally serves [Instrument Serif Italic](https://github.com/Instrument/instrument-serif) locally under the SIL Open Font License. The website build includes its license in `instrument-license.txt`.
 
 ## Demo avatars
 

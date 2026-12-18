@@ -1,6 +1,6 @@
 # Hospital security and privacy review
 
-**Use synthetic data until your organization approves the specific deployment and workflow.** Jeeruh is an open-source issue tracker. Installing the software, enabling the hardened profile or keeping AI on site cannot establish HIPAA compliance. The hospital must evaluate its own risks, policies, workforce, contracts and technical implementation. This checklist supports that review. It provides no certification or legal determination.
+**Use synthetic data until your organization approves the specific deployment and workflow.** Backlog Bear is an open-source issue tracker. Installing the software, enabling the hardened profile or keeping AI on site cannot establish HIPAA compliance. The hospital must evaluate its own risks, policies, workforce, contracts and technical implementation. This checklist supports that review. It provides no certification or legal determination.
 
 ## Start with the workflow
 
@@ -12,7 +12,7 @@ Document who can enter, view, export, support and recover each kind of data. Inc
 
 The following is a partial implementation map for the [HHS Security Rule overview](https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html). Verify current requirements with the privacy and security officers. Evaluate applicable implementation specifications and document any alternative measures and their rationale.
 
-| Area | What Jeeruh provides | Hospital decisions and evidence |
+| Area | What Backlog Bear provides | Hospital decisions and evidence |
 | --- | --- | --- |
 | Administrative safeguards, 45 CFR section 164.308 | Deployment inventory, access policies, session controls and audit exports | Assign responsibility, conduct a risk analysis, manage identified risks, document workforce authorization and training, review access, maintain incident procedures and reassess after changes. |
 | Contingency planning, section 164.308(a)(7) | Encrypted database backups, a recovery helper and a sample scheduled job | Define availability and recovery targets, emergency procedures, separate key custody and continuity during outages. Test restoration, role recovery and loss of an identity provider. |

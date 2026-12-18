@@ -10,7 +10,7 @@ import { appFor } from './api.ts'
 
 const env = environment()
 const dev = process.argv.includes('--dev')
-const demo = dev && env.JEERUH_DEMO !== 'false'
+const demo = dev && env.BACKLOGBEAR_DEMO !== 'false'
 const port = Number(process.env.PORT || (dev ? 5173 : 3000))
 const host = demo ? '127.0.0.1' : process.env.HOST || '127.0.0.1'
 const config = settings()
@@ -28,7 +28,7 @@ const dbPath = database ?? (demo ? resolve('data/demo.sqlite') : sqlitePath(env)
 if (!database) mkdirSync(dirname(dbPath), { recursive: true })
 const store = new Store(dbPath, demo, {
   ...config,
-  managedSchema: env.JEERUH_MANAGED_SCHEMA === 'true',
+  managedSchema: env.BACKLOGBEAR_MANAGED_SCHEMA === 'true',
 })
 await store.ready
 const oidc = config.policy.sso ? await provider(config.policy.sso) : undefined
@@ -73,7 +73,7 @@ if (dev) {
 }
 
 server.listen(port, host, () =>
-  process.stdout.write('Jeeruh' + (demo ? ' demo' : '') + ' · http://' + host + ':' + port + '\n'),
+  process.stdout.write('Backlog Bear' + (demo ? ' demo' : '') + ' · http://' + host + ':' + port + '\n'),
 )
 if (!dev) {
   const shutdown = () =>

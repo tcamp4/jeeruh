@@ -54,7 +54,7 @@ async function fixture(t: TestContext, demo = true, model: Model | null = null, 
   async function post(path: string, body: unknown, cookie = '', status = 200) {
     const response = await fetch(base + '/api/' + path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Jeeruh': '1', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', 'X-BacklogBear': '1', Cookie: cookie },
       body: JSON.stringify(body),
     })
     const data = await response.json()
@@ -69,22 +69,30 @@ async function fixture(t: TestContext, demo = true, model: Model | null = null, 
   return { base, post, read, write, store }
 }
 
-test('Jeeruh accepts an existing session and its old request header until logout', async (t) => {
-  const { post, read, base } = await fixture(t, false)
-  const { cookie } = await post('register', account)
-  assert.match(cookie, /^jeeruh=/)
-  const legacy = cookie.replace(/^jeeruh=/, 'vira=')
-  assert.equal((await read(legacy)).me.email, account.email)
-  const logout = await fetch(base + '/api/logout', {
-    method: 'POST',
-    headers: { Cookie: legacy, 'Content-Type': 'application/json', 'X-Vira': '1' },
-    body: '{}',
-  })
-  assert.equal(logout.status, 200)
-  assert.ok(logout.headers.getSetCookie().some((c) => c.startsWith('vira=;')))
-  assert.deepEqual(await read(legacy), { screen: 'login' })
-  assert.deepEqual(await read(cookie), { screen: 'login' })
-})
+for (const [oldName, header] of [
+  ['jeeruh', 'X-Jeeruh'],
+  ['vira', 'X-Vira'],
+]) {
+  test(
+    'Backlog Bear accepts a ' + oldName + ' session and its old request header until logout',
+    async (t) => {
+      const { post, read, base } = await fixture(t, false)
+      const { cookie } = await post('register', account)
+      assert.match(cookie, /^backlogbear=/)
+      const legacy = cookie.replace(/^backlogbear=/, oldName + '=')
+      assert.equal((await read(legacy)).me.email, account.email)
+      const logout = await fetch(base + '/api/logout', {
+        method: 'POST',
+        headers: { Cookie: legacy, 'Content-Type': 'application/json', [header]: '1' },
+        body: '{}',
+      })
+      assert.equal(logout.status, 200)
+      assert.ok(logout.headers.getSetCookie().some((c) => c.startsWith(oldName + '=;')))
+      assert.deepEqual(await read(legacy), { screen: 'login' })
+      assert.deepEqual(await read(cookie), { screen: 'login' })
+    },
+  )
+}
 
 test('first owner, invitation replay prevention, access and logout', async (t) => {
   const { read, post, base } = await fixture(t, false)
@@ -291,7 +299,7 @@ test('image preview is private, revision checked, and deleted with its issue', a
   const upload = (revision: number, body: Buffer) =>
     fetch(base + '/api/images?issue=PRJ-1&revision=' + revision + '&name=image.png', {
       method: 'POST',
-      headers: { 'X-Jeeruh': '1', 'Content-Type': 'image/png', Cookie: owner.cookie },
+      headers: { 'X-BacklogBear': '1', 'Content-Type': 'image/png', Cookie: owner.cookie },
       body: new Uint8Array(body),
     })
   assert.equal((await upload(2, Buffer.from('invalid image'))).status, 400)
@@ -308,36 +316,36 @@ test('image preview is private, revision checked, and deleted with its issue', a
 })
 
 const guarded = {
-  JEERUH_HARDENED: 'true',
-  JEERUH_SETUP_TOKEN: '1'.repeat(32),
-  JEERUH_DATA_KEY: '2'.repeat(64),
-  JEERUH_AUDIT_KEY: '3'.repeat(64),
+  BACKLOGBEAR_HARDENED: 'true',
+  BACKLOGBEAR_SETUP_TOKEN: '1'.repeat(32),
+  BACKLOGBEAR_DATA_KEY: '2'.repeat(64),
+  BACKLOGBEAR_AUDIT_KEY: '3'.repeat(64),
 }
 
 test('hardened settings reject missing controls, cloud inference and unlisted models', () => {
   for (const vars of [
-    { JEERUH_DATA_KEY: '' },
-    { JEERUH_AUDIT_KEY: guarded.JEERUH_DATA_KEY },
-    { JEERUH_SETUP_TOKEN: 'short' },
-    { JEERUH_IDLE_MINUTES: '31' },
-    { JEERUH_AI_PRIVACY: 'off' },
+    { BACKLOGBEAR_DATA_KEY: '' },
+    { BACKLOGBEAR_AUDIT_KEY: guarded.BACKLOGBEAR_DATA_KEY },
+    { BACKLOGBEAR_SETUP_TOKEN: 'short' },
+    { BACKLOGBEAR_IDLE_MINUTES: '31' },
+    { BACKLOGBEAR_AI_PRIVACY: 'off' },
     {
-      JEERUH_AI_URL: 'https://external.test/v1',
-      JEERUH_AI_MODEL: 'approved',
-      JEERUH_AI_ALLOWED_MODELS: 'approved',
+      BACKLOGBEAR_AI_URL: 'https://external.test/v1',
+      BACKLOGBEAR_AI_MODEL: 'approved',
+      BACKLOGBEAR_AI_ALLOWED_MODELS: 'approved',
     },
     {
-      JEERUH_AI_URL: 'http://model:8080/v1',
-      JEERUH_AI_MODEL: 'not-approved',
-      JEERUH_AI_ALLOWED_MODELS: 'approved',
+      BACKLOGBEAR_AI_URL: 'http://model:8080/v1',
+      BACKLOGBEAR_AI_MODEL: 'not-approved',
+      BACKLOGBEAR_AI_ALLOWED_MODELS: 'approved',
     },
   ])
     assert.throws(() => settings({ ...guarded, ...vars }))
   const { policy, model } = settings({
     ...guarded,
-    JEERUH_AI_URL: 'http://model:8080/v1',
-    JEERUH_AI_MODEL: 'approved',
-    JEERUH_AI_ALLOWED_MODELS: 'approved',
+    BACKLOGBEAR_AI_URL: 'http://model:8080/v1',
+    BACKLOGBEAR_AI_MODEL: 'approved',
+    BACKLOGBEAR_AI_ALLOWED_MODELS: 'approved',
   })
   assert.ok(policy.mfa && policy.secure && policy.isolated && model?.structured)
   assert.equal(policy.privacy, 'block')
@@ -358,11 +366,11 @@ test('bootstrap, encrypted MFA, session replay, idle expiry and append-only audi
   const { post, read, store, base } = await fixture(t, false, null, guarded)
   assert.deepEqual(await read(), { screen: 'bootstrap' })
   await post('register', account, '', 403)
-  const first = await post('register', { ...account, setupToken: guarded.JEERUH_SETUP_TOKEN })
+  const first = await post('register', { ...account, setupToken: guarded.BACKLOGBEAR_SETUP_TOKEN })
   assert.equal(first.cookie, '')
   const totp = URI.parse(first.data.enroll)
   assert.ok(totp instanceof TOTP)
-  assert.equal(totp.issuer, 'Jeeruh')
+  assert.equal(totp.issuer, 'Backlog Bear')
   const code = totp.generate()
   const owner = await post('mfa', { challenge: first.data.challenge, code })
   assert.ok(owner.cookie)
@@ -424,7 +432,7 @@ test('project and issue access applies to activity, dependencies, images, AI, ba
   const id = first.issues[0].id
   const uploaded = await fetch(base + '/api/images?issue=' + id + '&revision=' + first.revision, {
     method: 'POST',
-    headers: { 'X-Jeeruh': '1', 'Content-Type': 'image/png', Cookie: owner },
+    headers: { 'X-BacklogBear': '1', 'Content-Type': 'image/png', Cookie: owner },
     body: Buffer.from('89504e470d0a1a0a112233445566', 'hex'),
   })
   assert.equal(uploaded.status, 200)
@@ -948,7 +956,7 @@ test('supporting files are bound to their issue, download only, and removed with
     body.append('file', new File([text], name))
     return fetch(base + '/api/files?issue=PRJ-1&revision=' + revision, {
       method: 'POST',
-      headers: { Cookie: cookie, 'X-Jeeruh': '1' },
+      headers: { Cookie: cookie, 'X-BacklogBear': '1' },
       body,
     })
   }
@@ -989,11 +997,11 @@ test('LiteLLM aliases and personal keys are scoped per request and stay out of m
   })
   const url = await listen(t, gateway)
   const env = {
-    JEERUH_AI_URL: url + '/v1',
-    JEERUH_AI_MODEL: 'standard',
-    JEERUH_AI_KEY: 'workspace-example',
-    JEERUH_AI_ALLOWED_MODELS: 'standard, private',
-    JEERUH_AI_PERSONAL_KEYS: 'true',
+    BACKLOGBEAR_AI_URL: url + '/v1',
+    BACKLOGBEAR_AI_MODEL: 'standard',
+    BACKLOGBEAR_AI_KEY: 'workspace-example',
+    BACKLOGBEAR_AI_ALLOWED_MODELS: 'standard, private',
+    BACKLOGBEAR_AI_PERSONAL_KEYS: 'true',
   }
   const { post, store, read } = await fixture(t, true, settings(env).model, env)
   const q = { project: 'ORB', prompt: 'Draft a test plan' }
@@ -1010,7 +1018,7 @@ test('LiteLLM aliases and personal keys are scoped per request and stay out of m
   assert.equal(JSON.parse(calls[1].body).model, 'standard')
   await post('ask', { ...q, model: 'unknown' }, '', 403)
   await post('ask', { ...q, apiKey: 'bad\nkey' }, '', 400)
-  const locked = await fixture(t, true, settings({ ...env, JEERUH_AI_PERSONAL_KEYS: 'false' }).model)
+  const locked = await fixture(t, true, settings({ ...env, BACKLOGBEAR_AI_PERSONAL_KEYS: 'false' }).model)
   await locked.post('ask', { ...q, apiKey: 'member-example' }, '', 403)
   assert.equal(calls.length, 2)
   const audit = await store.tx((tx) => verify(tx.q, store.key, true))
@@ -1018,8 +1026,8 @@ test('LiteLLM aliases and personal keys are scoped per request and stay out of m
     JSON.stringify([calls.map((c) => c.body), audit, state]),
     /workspace-example|member-example/,
   )
-  assert.throws(() => settings({ ...env, JEERUH_AIR_GAP: 'true' }), /isolated/)
-  assert.throws(() => settings({ ...env, JEERUH_AI_URL: 'http:\/\/gateway.example.test' }), /HTTPS/)
+  assert.throws(() => settings({ ...env, BACKLOGBEAR_AIR_GAP: 'true' }), /isolated/)
+  assert.throws(() => settings({ ...env, BACKLOGBEAR_AI_URL: 'http:\/\/gateway.example.test' }), /HTTPS/)
 })
 
 test('developer tokens are scoped, digest-only, expire, and respect membership and live issue visibility', async (t) => {
@@ -1045,7 +1053,11 @@ test('developer tokens are scoped, digest-only, expire, and respect membership a
   const tool = (name: string, body: unknown, credential = token) =>
     fetch(base + '/api/v1/tools/' + name, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + credential, 'X-Jeeruh': '1', 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + credential,
+        'X-BacklogBear': '1',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(body),
     })
   assert.equal((await tool('get_project', {}, 'invalid')).status, 401)
@@ -1073,7 +1085,7 @@ test('developer tokens are scoped, digest-only, expire, and respect membership a
   assert.equal((await tool('get_project', {}, writable.token)).status, 403)
   await post('remove-member', { id: user.id }, owner)
   assert.equal((await tool('get_project', {}, writable.token)).status, 401)
-  const disabled = await fixture(t, true, null, { JEERUH_INTEGRATIONS: 'false' })
+  const disabled = await fixture(t, true, null, { BACKLOGBEAR_INTEGRATIONS: 'false' })
   await disabled.post('tokens', tokenRequest, '', 404)
   assert.equal((await fetch(disabled.base + '/api/v1/openapi.json')).status, 404)
   assert.equal(settings(guarded).policy.integrations, false)
@@ -1087,11 +1099,13 @@ test(
     const { token, record } = (await post('tokens', { name: 'MCP test', project: 'ORB', scope: 'write' }))
       .data
     const connect = async (write = false) => {
-      const client = new Client({ name: 'jeeruh-tests', version: '1.0.0' })
+      const client = new Client({ name: 'backlogbear-tests', version: '1.0.0' })
       const transport = new StdioClientTransport({
         command: process.execPath,
         args: ['--experimental-strip-types', 'server/mcp.ts'],
-        env: { JEERUH_URL: base, JEERUH_TOKEN: token, JEERUH_MCP_WRITE: String(write) },
+        env: write
+          ? { BACKLOGBEAR_URL: base, BACKLOGBEAR_TOKEN: token, BACKLOGBEAR_MCP_WRITE: 'true' }
+          : { JEERUH_URL: base, JEERUH_TOKEN: token },
       })
       t.after(() => client.close())
       await client.connect(transport)
@@ -1151,12 +1165,12 @@ test(
   async (t) => {
     const { post, base } = await fixture(t)
     const { token } = (await post('tokens', { name: 'Standup', project: 'ORB' })).data
-    const dir = await mkdtemp(join(tmpdir(), 'jeeruh-test-'))
+    const dir = await mkdtemp(join(tmpdir(), 'backlogbear-test-'))
     t.after(() => rm(dir, { recursive: true, force: true }))
-    const path = join(dir, 'jeeruh.token')
+    const path = join(dir, 'backlogbear.token')
     await writeFile(path, token + '\n', { mode: 0o600 })
     const { stdout, stderr } = await promisify(execFile)(process.execPath, ['examples/standup.mjs'], {
-      env: { JEERUH_URL: base, JEERUH_TOKEN_FILE: path },
+      env: { BACKLOGBEAR_URL: base, BACKLOGBEAR_TOKEN_FILE: path },
       timeout: 15000,
     })
     assert.match(stdout, /ORB · Sprint 24/)

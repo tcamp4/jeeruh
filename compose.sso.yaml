@@ -1,23 +1,23 @@
 # Apply over compose.hospital.yaml at first installation, with a dedicated
-# internal network shared only by the Jeeruh app and the trusted OIDC broker.
+# internal network shared only by the Backlog Bear app and the trusted OIDC broker.
 services:
-  jeeruh:
+  backlogbear:
     environment:
-      JEERUH_AUTH: oidc
-      JEERUH_ORIGIN: ${JEERUH_ORIGIN:-${VIRA_ORIGIN:?Set Jeeruh public HTTPS origin}}
-      JEERUH_OIDC_ISSUER: ${JEERUH_OIDC_ISSUER:-${VIRA_OIDC_ISSUER:?Set the HTTPS issuer URL}}
-      JEERUH_IDP_ALLOWED_ORIGIN: ${JEERUH_IDP_ALLOWED_ORIGIN:-${VIRA_IDP_ALLOWED_ORIGIN:?Pin issuer HTTPS origin}}
-      JEERUH_OIDC_CLIENT_ID: ${JEERUH_OIDC_CLIENT_ID:-${VIRA_OIDC_CLIENT_ID:-jeeruh}}
-      JEERUH_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc-client
-      JEERUH_OIDC_GROUP: ${JEERUH_OIDC_GROUP:-${VIRA_OIDC_GROUP:?Set the permitted group}}
-      JEERUH_OIDC_ACR: ${JEERUH_OIDC_ACR:-${VIRA_OIDC_ACR:?Set an MFA assurance level}}
-      JEERUH_OWNER_SUB: ${JEERUH_OWNER_SUB:-${VIRA_OWNER_SUB:?Set first owner subject ID}}
+      BACKLOGBEAR_AUTH: oidc
+      BACKLOGBEAR_ORIGIN: ${BACKLOGBEAR_ORIGIN:-${JEERUH_ORIGIN:-${VIRA_ORIGIN:?Set Backlog Bear public HTTPS origin}}}
+      BACKLOGBEAR_OIDC_ISSUER: ${BACKLOGBEAR_OIDC_ISSUER:-${JEERUH_OIDC_ISSUER:-${VIRA_OIDC_ISSUER:?Set the HTTPS issuer URL}}}
+      BACKLOGBEAR_IDP_ALLOWED_ORIGIN: ${BACKLOGBEAR_IDP_ALLOWED_ORIGIN:-${JEERUH_IDP_ALLOWED_ORIGIN:-${VIRA_IDP_ALLOWED_ORIGIN:?Pin issuer HTTPS origin}}}
+      BACKLOGBEAR_OIDC_CLIENT_ID: ${BACKLOGBEAR_OIDC_CLIENT_ID:-${JEERUH_OIDC_CLIENT_ID:-${VIRA_OIDC_CLIENT_ID:-backlogbear}}}
+      BACKLOGBEAR_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc-client
+      BACKLOGBEAR_OIDC_GROUP: ${BACKLOGBEAR_OIDC_GROUP:-${JEERUH_OIDC_GROUP:-${VIRA_OIDC_GROUP:?Set the permitted group}}}
+      BACKLOGBEAR_OIDC_ACR: ${BACKLOGBEAR_OIDC_ACR:-${JEERUH_OIDC_ACR:-${VIRA_OIDC_ACR:?Set an MFA assurance level}}}
+      BACKLOGBEAR_OWNER_SUB: ${BACKLOGBEAR_OWNER_SUB:-${JEERUH_OWNER_SUB:-${VIRA_OWNER_SUB:?Set first owner subject ID}}}
       NODE_EXTRA_CA_CERTS: /run/secrets/idp-ca
     secrets: [oidc-client, idp-ca]
     networks: [identity]
 networks:
   identity:
-    name: ${JEERUH_IDENTITY_NETWORK:-${VIRA_IDENTITY_NETWORK:-jeeruh-identity}}
+    name: ${BACKLOGBEAR_IDENTITY_NETWORK:-${JEERUH_IDENTITY_NETWORK:-${VIRA_IDENTITY_NETWORK:-backlogbear-identity}}}
     external: true
 secrets:
   oidc-client: {file: ./private/keys/oidc-client}

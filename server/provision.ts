@@ -2,9 +2,9 @@
 // receives data privileges and cannot alter the audit table or its triggers.
 import { Database, schema } from './database.ts'
 import { secret } from './security.ts'
-const password = secret('JEERUH_DB_PASSWORD')
-const admin = secret('JEERUH_POSTGRES_ADMIN')
-const backup = secret('JEERUH_BACKUP_PASSWORD')
+const password = secret('BACKLOGBEAR_DB_PASSWORD')
+const admin = secret('BACKLOGBEAR_POSTGRES_ADMIN')
+const backup = secret('BACKLOGBEAR_BACKUP_PASSWORD')
 if (!password || !/^[a-f0-9]{64}$/.test(password) || !backup || !/^[a-f0-9]{64}$/.test(backup) || !admin)
   throw new Error('Provide the database administrator URL and the random application password')
 const db = new Database(admin)

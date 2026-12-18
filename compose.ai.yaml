@@ -6,15 +6,15 @@ x-inference: &inference
   security_opt: ["no-new-privileges:true"]
 
 services:
-  jeeruh:
-    extends: {file: compose.yaml, service: jeeruh}
+  backlogbear:
+    extends: {file: compose.yaml, service: backlogbear}
     environment:
-      JEERUH_AIR_GAP: "true"
-      JEERUH_AI_URL: http://model:8080/v1
-      JEERUH_AI_MODEL: qwen2.5-1.5b
-      JEERUH_AI_ALLOWED_MODELS: qwen2.5-1.5b
-      JEERUH_AI_KEY: ""
-      JEERUH_AI_PERSONAL_KEYS: "false"
+      BACKLOGBEAR_AIR_GAP: "true"
+      BACKLOGBEAR_AI_URL: http://model:8080/v1
+      BACKLOGBEAR_AI_MODEL: qwen2.5-1.5b
+      BACKLOGBEAR_AI_ALLOWED_MODELS: qwen2.5-1.5b
+      BACKLOGBEAR_AI_KEY: ""
+      BACKLOGBEAR_AI_PERSONAL_KEYS: "false"
     networks: [default, inference]
     depends_on:
       model: {condition: service_healthy}

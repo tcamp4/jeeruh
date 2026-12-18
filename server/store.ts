@@ -192,7 +192,7 @@ export class Tx {
     const admin = profile.sub === sso.owner
     if (!(await this.initialized())) {
       if (!admin) throw new Problem('Contact your administrator.', 403)
-      await this.init(firstWorkspace('Jeeruh', hardened))
+      await this.init(firstWorkspace('Backlog Bear', hardened))
       await this.q.run("INSERT INTO security_meta VALUES('sso-binding',?)", binding)
     }
     const id = randomUUID()
@@ -260,7 +260,7 @@ export class Tx {
     )
     return {
       challenge: token,
-      enroll: secret ? new TOTP({ issuer: 'Jeeruh', label: email, secret }).toString() : undefined,
+      enroll: secret ? new TOTP({ issuer: 'Backlog Bear', label: email, secret }).toString() : undefined,
     }
   }
   async confirm(token: string, code: string) {

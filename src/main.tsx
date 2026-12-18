@@ -29,7 +29,7 @@ function Welcome({ screen }: Screen) {
       <main className="welcome">
         <section className="auth stack">
           <Brand />
-          <h1>Sign in to Jeeruh</h1>
+          <h1>Sign in to Backlog Bear</h1>
           {location.search.includes('sso=denied') && (
             <p className="error">
               Your sign-in did not meet the workspace access policy. Contact your identity administrator.
@@ -344,7 +344,7 @@ function App() {
     document.querySelector('.page')?.scrollTo(0, 0)
   }
   useEffect(() => {
-    document.title = (project ? page + ' · ' + project.name + ' · ' : '') + 'Jeeruh'
+    document.title = (project ? page + ' · ' + project.name + ' · ' : '') + 'Backlog Bear'
     function keydown(event: KeyboardEvent) {
       if (!data || shown || event.defaultPrevented) return
       const key = event.key.toLowerCase()

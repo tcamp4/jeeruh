@@ -297,11 +297,11 @@ export function Reports({ issues }: { issues: Issue[] }) {
             {series.length > 1 && (
               <>
                 <path d={path + ' L500 163 L20 163 Z'} fill="#7045ef10" />
-                <path d={path} stroke="var(--purple)" strokeWidth="2.5" fill="none" />
+                <path d={path} stroke="var(--accent)" strokeWidth="2.5" fill="none" />
               </>
             )}
             {series.map((d, n) => (
-              <circle key={d.day} cx={x(n)} cy={y(d[metric])} r={4} fill="var(--purple)">
+              <circle key={d.day} cx={x(n)} cy={y(d[metric])} r={4} fill="var(--accent)">
                 <title>
                   {d.day} · {d[metric]} pts
                 </title>

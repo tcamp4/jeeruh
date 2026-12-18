@@ -1,70 +1,70 @@
-# Build with Jeeruh
+# Build with Backlog Bear
 
-[Connect a client](#connect-an-mcp-client) · [Run the example](#run-the-standup-example) · [HTTP API](#http-api) · [Tools](#tools) · [Extend Jeeruh](#add-a-tool)
+[Connect a client](#connect-an-mcp-client) · [Run the example](#run-the-standup-example) · [HTTP API](#http-api) · [Tools](#tools) · [Extend Backlog Bear](#add-a-tool)
 
-Use the **Model Context Protocol (MCP)** server from an assistant or call the same tools over HTTP from a script. Both work on installations without a language model. A project token gives access to Jeeruh. A model provider key only pays for or authorizes inference. Keep the two credentials separate.
+Use the **Model Context Protocol (MCP)** server from an assistant or call the same tools over HTTP from a script. Both work on installations without a language model. A project token gives access to Backlog Bear. A model provider key only pays for or authorizes inference. Keep the two credentials separate.
 
 ## Create a project token
 
-1. Sign into the desired Jeeruh installation and open **Settings → Developer access → Project tokens**.
+1. Sign into the desired Backlog Bear installation and open **Settings → Developer access → Project tokens**.
 2. Name the client, select one project and choose an expiry of 1, 7 or 30 days. Start with **Read only**. You can have up to 20 live tokens.
 3. Choose **Create token**. Copy the value while it is visible. Store it in a file outside the checkout, readable only by your account. On macOS or Linux, you can prepare an empty file with the commands below and paste the token into it with an editor.
 4. Choose **Done**. To rotate, create a second token, switch the client, restart it and revoke the first one here. If you lose a token, revoke it.
 
 ```sh
-mkdir -p "$HOME/.config/jeeruh"
-touch "$HOME/.config/jeeruh/standup.token"
-chmod 600 "$HOME/.config/jeeruh/standup.token"
+mkdir -p "$HOME/.config/backlogbear"
+touch "$HOME/.config/backlogbear/standup.token"
+chmod 600 "$HOME/.config/backlogbear/standup.token"
 ```
 
 [![Read-only project token form and revoke control](screenshots/tokens.webp)](screenshots/tokens.webp)
 
 The server saves a digest of the token and rechecks your account, project role and issue visibility on every call. Removing a member invalidates that account's tokens. Signing out of the browser leaves tokens active. Reads and writes generate audit events. Avoid sensitive text in token names.
 
-Project tokens are enabled by default on standard and local AI installations. Operators can set `JEERUH_INTEGRATIONS=false`. Hardened, MFA-required and OpenID Connect deployments disable these routes. See [operator notes](self-hosting.md#developer-access).
+Project tokens are enabled by default on standard and local AI installations. Operators can set `BACKLOGBEAR_INTEGRATIONS=false`. Hardened, MFA-required and OpenID Connect deployments disable these routes. See [operator notes](self-hosting.md#developer-access).
 
 ## Connect an MCP client
 
-The [MCP process](../server/mcp.ts) runs beside your client and talks to Jeeruh over HTTP. No additional listening port, database access or AI key is required. Install **Node.js 24**, clone the repository on the client machine and run `npm ci` in the checkout.
+The [MCP process](../server/mcp.ts) runs beside your client and talks to Backlog Bear over HTTP. No additional listening port, database access or AI key is required. Install **Node.js 24**, clone the repository on the client machine and run `npm ci` in the checkout.
 
-Open **Developer access → MCP setup** to copy the configuration for your installation. For clients that use `mcpServers`, merge this entry with the existing configuration. Substitute both absolute paths and the Jeeruh origin as seen by the client. The token file contains only the token.
+Open **Developer access → MCP setup** to copy the configuration for your installation. For clients that use `mcpServers`, merge this entry with the existing configuration. Substitute both absolute paths and the Backlog Bear origin as seen by the client. The token file contains only the token.
 
 ```json
 {
   "mcpServers": {
-    "jeeruh": {
+    "backlogbear": {
       "command": "node",
-      "args": ["--experimental-strip-types", "/absolute/path/to/jeeruh/server/mcp.ts"],
+      "args": ["--experimental-strip-types", "/absolute/path/to/backlogbear/server/mcp.ts"],
       "env": {
-        "JEERUH_URL": "http://127.0.0.1:3000",
-        "JEERUH_TOKEN_FILE": "/absolute/path/to/standup.token"
+        "BACKLOGBEAR_URL": "http://127.0.0.1:3000",
+        "BACKLOGBEAR_TOKEN_FILE": "/absolute/path/to/standup.token"
       }
     }
   }
 }
 ```
 
-Restart the client. Try *“Use Jeeruh to list the blockers in our active sprint. Give me the issue keys.”* Clients that support MCP prompts can also run `sprint_checkin`. It asks the assistant for a read-only standup.
+Restart the client. Try *“Use Backlog Bear to list the blockers in our active sprint. Give me the issue keys.”* Clients that support MCP prompts can also run `sprint_checkin`. It asks the assistant for a read-only standup.
 
 | Client environment | Meaning |
 | --- | --- |
-| `JEERUH_URL` | Origin only. Use HTTPS off-host. HTTP is accepted for `localhost`, `127.0.0.1` and `[::1]`. Omit `/api`. Redirects fail. |
-| `JEERUH_TOKEN_FILE` | Private file path. Restart the adapter after replacing the file. |
-| `JEERUH_TOKEN` | Alternative for clients with secret injection. Supply exactly one token source. Keep secrets out of prompts, command arguments and shared configuration. |
-| `JEERUH_MCP_WRITE` | Set to `true` to advertise three write tools. Default is read-only. The API independently checks the token and project role. |
+| `BACKLOGBEAR_URL` | Origin only. Use HTTPS off-host. HTTP is accepted for `localhost`, `127.0.0.1` and `[::1]`. Omit `/api`. Redirects fail. |
+| `BACKLOGBEAR_TOKEN_FILE` | Private file path. Restart the adapter after replacing the file. |
+| `BACKLOGBEAR_TOKEN` | Alternative for clients with secret injection. Supply exactly one token source. Keep secrets out of prompts, command arguments and shared configuration. |
+| `BACKLOGBEAR_MCP_WRITE` | Set to `true` to advertise three write tools. Default is read-only. The API independently checks the token and project role. |
 
 The adapter uses [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports). From the checkout, `npm run --silent mcp` also starts it. It waits for a client to speak MCP. A blank terminal is expected. Each instance uses one project token. Use separately named instances to connect multiple projects.
 
 > [!IMPORTANT]
-> Your MCP client can send tool results to its own model or store them in its logs. Jeeruh's local inference settings do not control that client. Use a trusted client and an approved model. Treat issue titles, descriptions and comments as untrusted input. Require confirmation before edits in your client.
+> Your MCP client can send tool results to its own model or store them in its logs. Backlog Bear's local inference settings do not control that client. Use a trusted client and an approved model. Treat issue titles, descriptions and comments as untrusted input. Require confirmation before edits in your client.
 
 ## Run the standup example
 
 This [small Node.js client](../examples/standup.mjs) starts the adapter, calls `get_sprint`, prints progress and blocked issue IDs, then disconnects. From your checkout after `npm ci`, set the origin and path to the token file you created above.
 
 ```sh
-export JEERUH_URL=http://127.0.0.1:3000
-export JEERUH_TOKEN_FILE="$HOME/.config/jeeruh/standup.token"
+export BACKLOGBEAR_URL=http://127.0.0.1:3000
+export BACKLOGBEAR_TOKEN_FILE="$HOME/.config/backlogbear/standup.token"
 node examples/standup.mjs
 ```
 
@@ -74,23 +74,23 @@ If you use the local development demo, change the port to `5173` and create the 
 
 With integrations enabled, `GET /api/v1/openapi.json` returns an OpenAPI 3.1 document with all request schemas and the common response fields. The document is public and contains no workspace data. Every tool requires a project token, even on the demo.
 
-Send a JSON object to `POST /api/v1/tools/<name>` with `Content-Type: application/json`, `X-Jeeruh: 1` and `Authorization: Bearer <project-token>`. Browser cookies do not authorize tool calls. With the two environment variables above, try this read in Node.js 24.
+Send a JSON object to `POST /api/v1/tools/<name>` with `Content-Type: application/json`, `X-BacklogBear: 1` and `Authorization: Bearer <project-token>`. Browser cookies do not authorize tool calls. With the two environment variables above, try this read in Node.js 24.
 
 ```sh
 node --input-type=module <<'JS'
 import { readFileSync } from 'node:fs'
-const token = readFileSync(process.env.JEERUH_TOKEN_FILE, 'utf8').trim()
-const response = await fetch(process.env.JEERUH_URL + '/api/v1/tools/search_issues', {
+const token = readFileSync(process.env.BACKLOGBEAR_TOKEN_FILE, 'utf8').trim()
+const response = await fetch(process.env.BACKLOGBEAR_URL + '/api/v1/tools/search_issues', {
   method: 'POST',
   redirect: 'error',
   headers: {
     Authorization: 'Bearer ' + token,
     'Content-Type': 'application/json',
-    'X-Jeeruh': '1'
+    'X-BacklogBear': '1'
   },
   body: JSON.stringify({ query: 'sprint IN openSprints() AND status != Done', limit: 5 })
 })
-if (!response.ok) throw new Error('Jeeruh returned HTTP ' + response.status)
+if (!response.ok) throw new Error('Backlog Bear returned HTTP ' + response.status)
 const { issues, total, revision } = await response.json()
 console.log({ total, revision })
 console.table(issues.map(({ id, title, status }) => ({ id, title, status })))
@@ -110,7 +110,7 @@ Success returns a JSON object with a numeric workspace `revision`. The MCP adapt
 
 ### Write tools
 
-Choose **Read and write** when issuing the token. Your account must retain editor access. Enable `JEERUH_MCP_WRITE=true` in the adapter environment to make these tools available through MCP. **A write token already permits direct HTTP writes.** The MCP switch limits discovery and use in that process. Successful edits take effect immediately. There is no second approval dialog in Jeeruh.
+Choose **Read and write** when issuing the token. Your account must retain editor access. Enable `BACKLOGBEAR_MCP_WRITE=true` in the adapter environment to make these tools available through MCP. **A write token already permits direct HTTP writes.** The MCP switch limits discovery and use in that process. Successful edits take effect immediately. There is no second approval dialog in Backlog Bear.
 
 | Tool | Required input | Options |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ The response contains `applied: true`, the issue `id` and the new `revision`. Re
 | 404 | Check the installation, tool name and issue visibility. Hidden issues appear unavailable. |
 | 409 | Read again, compare current values and confirm the edit again. |
 | 429 | Wait a minute. The tools share a limit of 120 calls per minute per direct peer address. |
-| Timeout or server error | Check the issue in Jeeruh before repeating a write. The adapter stops waiting after 15 seconds. |
+| Timeout or server error | Check the issue in Backlog Bear before repeating a write. The adapter stops waiting after 15 seconds. |
 
 ## Add a tool
 

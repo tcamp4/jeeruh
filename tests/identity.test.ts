@@ -7,37 +7,37 @@ import { settings } from '../server/security.ts'
 
 const sso = {
   issuer: 'https://id.hospital.test/realms/staff',
-  client: 'jeeruh',
+  client: 'backlogbear',
   clientSecret: 'test-client',
-  group: '/jeeruh',
+  group: '/backlogbear',
   acr: '2',
   owner: 'owner-sub',
-  origin: 'https://jeeruh.hospital.test',
+  origin: 'https://backlogbear.hospital.test',
 }
 const claims = {
   email: 'staff@example.test',
   email_verified: true,
   name: 'Test',
-  groups: ['/jeeruh'],
+  groups: ['/backlogbear'],
   acr: '2',
   sub: 'owner-sub',
 }
 test('OIDC requires a verified identity, explicit group, approved issuer and MFA assurance', () => {
   const auth = {
-    JEERUH_AIR_GAP: 'true',
-    JEERUH_AUTH: 'oidc',
-    JEERUH_REQUIRE_MFA: 'true',
-    JEERUH_OIDC_ISSUER: sso.issuer,
-    JEERUH_OIDC_CLIENT_ID: sso.client,
-    JEERUH_OIDC_CLIENT_SECRET: sso.clientSecret,
-    JEERUH_ORIGIN: sso.origin,
-    JEERUH_OWNER_SUB: sso.owner,
-    JEERUH_OIDC_GROUP: sso.group,
-    JEERUH_OIDC_ACR: sso.acr,
+    BACKLOGBEAR_AIR_GAP: 'true',
+    BACKLOGBEAR_AUTH: 'oidc',
+    BACKLOGBEAR_REQUIRE_MFA: 'true',
+    BACKLOGBEAR_OIDC_ISSUER: sso.issuer,
+    BACKLOGBEAR_OIDC_CLIENT_ID: sso.client,
+    BACKLOGBEAR_OIDC_CLIENT_SECRET: sso.clientSecret,
+    BACKLOGBEAR_ORIGIN: sso.origin,
+    BACKLOGBEAR_OWNER_SUB: sso.owner,
+    BACKLOGBEAR_OIDC_GROUP: sso.group,
+    BACKLOGBEAR_OIDC_ACR: sso.acr,
   }
   assert.throws(() => settings(auth))
   assert.deepEqual(
-    settings({ ...auth, JEERUH_IDP_ALLOWED_ORIGIN: 'https://id.hospital.test' }).policy.sso,
+    settings({ ...auth, BACKLOGBEAR_IDP_ALLOWED_ORIGIN: 'https://id.hospital.test' }).policy.sso,
     sso,
   )
   for (const invalid of [

@@ -1,6 +1,6 @@
-# Moving a Jira team to Jeeruh
+# Moving a Jira team to Backlog Bear
 
-**Scope of this comparison** — Jeeruh 0.4 and Atlassian's Jira Cloud software features, reviewed December 2026. Availability varies by Jira plan and project type. Jeeruh is independently developed. This comparison covers workflows and data portability. It does not imply Atlassian API, app or migration compatibility.
+**Scope of this comparison** — Backlog Bear 0.4 and Atlassian's Jira Cloud software features, reviewed December 2026. Availability varies by Jira plan and project type. Backlog Bear is independently developed. This comparison covers workflows and data portability. It does not imply Atlassian API, app or migration compatibility.
 
 A single team can test planning, ranking, assignment, releases, local automation and reporting with a small export today. Teams that depend on complete history, cross-team portfolio planning, existing Jira apps, service management or high availability should test those requirements separately before switching.
 
@@ -8,7 +8,7 @@ A single team can test planning, ranking, assignment, releases, local automation
 
 Jira [team-managed spaces can enable or disable sprints](https://support.atlassian.com/jira-software-cloud/docs/enable-sprints/). Company-managed spaces can use [multiple boards based on saved filters](https://support.atlassian.com/jira-software-cloud/docs/create-a-board-based-on-filters/) with [a board switcher](https://support.atlassian.com/jira-software-cloud/docs/switch-between-projects-and-boards/).
 
-Jeeruh has one **Board** per project. Owners choose the default in **⋯ → Project settings → Workflow** beside the project name. A person can use the mode dropdown on Board without changing the default or moving an issue.
+Backlog Bear has one **Board** per project. Owners choose the default in **⋯ → Project settings → Workflow** beside the project name. A person can use the mode dropdown on Board without changing the default or moving an issue.
 
 | Mode | Work shown | New work starts in |
 | --- | --- | --- |
@@ -31,12 +31,12 @@ Both modes support Columns, List and Calendar. Future sprints live in Backlog. C
 
 ### Mapping and omissions
 
-| Jira export | Jeeruh behavior |
+| Jira export | Backlog Bear behavior |
 | --- | --- |
-| Issue key or Work item key | Gets a new Jeeruh key. Keeps a searchable source key, unique in this destination project. Duplicate imports are refused. |
+| Issue key or Work item key | Gets a new Backlog Bear key. Keeps a searchable source key, unique in this destination project. Duplicate imports are refused. |
 | Parent key, Parent or Epic Link | Resolves an original key, or an ID present in the same file. Supports epic → issue → subtask. A subtask becomes a Task with a parent. |
 | Summary, Description, Issue Type | Plain text with quoted newlines preserved. Up to 200 and 12,000 characters respectively. Unknown types become Task with a warning. |
-| Status, Priority, Assignee | Maps common names and priorities. Pick a valid member or Unassigned when a name or ID cannot be matched. The importer is the Jeeruh reporter. |
+| Status, Priority, Assignee | Maps common names and priorities. Pick a valid member or Unassigned when a name or ID cannot be matched. The importer is the Backlog Bear reporter. |
 | Labels, Component/s, Fix Version/s | Up to five labels, 24 characters each. Repeated columns supported. The first component and fix version are kept and created if absent. |
 | Due Date, Original Estimate, Story Points | ISO dates or English dates like `3/Apr/26`. Estimates are seconds rounded up to minutes. Points must be integers from 0 to 100. |
 | Custom field (Name) or custom.Name | Matches configured fields by name. Check field types and select options before import. |
@@ -58,7 +58,7 @@ text ~ "sign in" AND NOT blocked = true
 source IS NOT EMPTY ORDER BY key
 ```
 
-Jeeruh evaluates a subset of JQL locally against the workspace the server authorized. Use **Syntax** for the supported fields. Dates are UTC days. The text operator performs a case-insensitive substring match. Time spent is minutes. Negative comparisons exclude empty fields. The watcher field exposes only your own watch state. Query history operators such as `WAS` and `CHANGED`, plugin functions, and Jira's full-text analyzer are unavailable.
+Backlog Bear evaluates a subset of JQL locally against the workspace the server authorized. Use **Syntax** for the supported fields. Dates are UTC days. The text operator performs a case-insensitive substring match. Time spent is minutes. Negative comparisons exclude empty fields. The watcher field exposes only your own watch state. Query history operators such as `WAS` and `CHANGED`, plugin functions, and Jira's full-text analyzer are unavailable.
 
 Save a query privately or, as an owner, share its text with a project. Members rerun it with their own visibility. Add a project clause to scope cross-project results. Do not put sensitive information in the name or text of a shared query. Reuse a saved filter on the board under **Filter**, or see its first ten matches under **Reports**.
 
@@ -68,7 +68,7 @@ Select up to 100 editable results. **Bulk edit → Review changes** previews the
 
 Each row links to the relevant Atlassian guide. The right column identifies work to check before retiring Jira.
 
-| Area | Available in Jeeruh 0.4 | Differences to evaluate |
+| Area | Available in Backlog Bear 0.4 | Differences to evaluate |
 | --- | --- | --- |
 | [Board columns](https://support.atlassian.com/jira-software-cloud/docs/configure-columns/) and [transitions](https://support.atlassian.com/jira-software-cloud/docs/available-workflow-rules-in-team-managed-projects/) | Two to ten stages, reorderable middle columns, WIP warnings before board filters, sequential progress, optional blockers, child and checklist gates on Done | One status per column. To do and Done are fixed. No separate workflow schemes by issue type, custom transition graph, transition screens or swimlanes. |
 | [Ranking](https://support.atlassian.com/jira-software-cloud/docs/rank-an-issue/) and [sprints](https://support.atlassian.com/jira-software-cloud/docs/plan-a-sprint/) | Drag in Columns, List and Backlog. Use the grip on a phone or Alt + arrow keys on a keyboard. Drop on a List stage to change status. Plan future sprints and choose where unfinished work goes. | One active sprint. Ranks are shared. Reordering a sorted list returns it to manual order. Closed sprint issue fields are read-only. |

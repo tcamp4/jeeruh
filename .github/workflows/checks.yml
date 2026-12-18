@@ -1,4 +1,4 @@
-name: Jeeruh checks
+name: Backlog Bear checks
 on: [push, pull_request]
 permissions:
   contents: read

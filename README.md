@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/masthead.svg" width="100%" alt="Jeeruh — Self-hosted issue tracking with local AI and MCP">
+  <img src="docs/masthead.svg" width="100%" alt="Backlog Bear — Self-hosted issue tracking with local AI and MCP">
 </p>
 
 <p align="center">
@@ -15,37 +15,37 @@
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
   <a href="#models-and-keys">LiteLLM &amp; keys</a> &nbsp;·&nbsp;
   <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
-  <a href="#inside-jeeruh">Product tour</a> &nbsp;·&nbsp;
+  <a href="#inside-backlog-bear">Product tour</a> &nbsp;·&nbsp;
   <a href="#moving-from-jira">Jira import</a> &nbsp;·&nbsp;
   <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
   <a href="docs/developers.md">API docs</a>
 </p>
 
-**Jeeruh** (*JEE-ruh*) is an open-source Jira alternative you can run on your own infrastructure. Plan a sprint, trace a blocker and ask your local AI agent to rebalance the workload. Review the exact changes before they reach the board.
+**Backlog Bear** is an open-source issue tracker with an AI agent you can run on your own infrastructure. Plan a sprint, trace a blocker and ask your local AI agent to rebalance the workload. Review the exact changes before they reach the board.
 
-[![An Orbit sprint with Jeeruh proposing two assignments and waiting for approval](docs/screenshots/agent.webp)](docs/screenshots/agent.webp)
+[![An Orbit sprint with Backlog Bear proposing two assignments and waiting for approval](docs/screenshots/agent.webp)](docs/screenshots/agent.webp)
 
 **New in 0.5** &nbsp; Choose a model through [LiteLLM](#models-and-keys), connect an assistant over [MCP](#connect-mcp) or build a [standup script](examples/standup.mjs). Workspace owners can now open **⋯** beside any project name to edit that project's settings and access.
 
 ## Quick start
 
-Already running an earlier version? Follow the [rename and upgrade guide](docs/self-hosting.md#upgrading-from-vira) to keep the same workspace.
+Already running an earlier version? Follow the [rename and upgrade guide](docs/self-hosting.md#upgrading-to-backlog-bear) to keep the same workspace.
 
 You need **Git** and **Docker with Compose v2**. Run these three lines from a connected computer.
 
 ```sh
-git clone https://github.com/tcamp4/jeeruh.git
-cd jeeruh
+git clone https://github.com/tcamp4/backlogbear.git
+cd backlogbear
 docker compose -f compose.ai.yaml up --build -d --wait
 ```
 
-Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspace. The first person to register becomes the owner. Jeeruh binds to loopback by default. Finish setup and [configure HTTPS](docs/self-hosting.md#deployment) before inviting your team.
+Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspace. The first person to register becomes the owner. Backlog Bear binds to loopback by default. Finish setup and [configure HTTPS](docs/self-hosting.md#deployment) before inviting your team.
 
-On first launch, Docker builds Jeeruh, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
+On first launch, Docker builds Backlog Bear, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
 
 1. Open **⋯ → Edit project** beside the project name and name your first project.
 2. Choose **Create issue → Templates → Bug report**, write the steps, and save.
-3. Open **Ask Jeeruh** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
+3. Open **Ask Backlog Bear** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
 
 <details>
 <summary><strong>Run without a language model, stop, restart, or troubleshoot</strong></summary>
@@ -60,23 +60,23 @@ For the local AI setup, inspect startup, stop both services, or bring them back 
 
 ```sh
 docker compose -f compose.ai.yaml ps -a
-docker compose -f compose.ai.yaml logs --tail 80 weights model jeeruh
+docker compose -f compose.ai.yaml logs --tail 80 weights model backlogbear
 docker compose -f compose.ai.yaml down
 docker compose -f compose.ai.yaml up -d --wait
 ```
 
 The download container exits successfully once the weights are ready. Docker volumes keep the workspace and model across restarts. Avoid `down -v` unless you intend to erase them. When switching presets, run the matching `down` first and keep the same project directory to reuse your workspace.
 
-If port 3000 is busy, set `JEERUH_PORT=3100` in a local `.env` file before starting and open [port 3100](http://127.0.0.1:3100). For a remote machine, forward the default port with `ssh -L 3000:127.0.0.1:3000 you@your-host` and open the local URL.
+If port 3000 is busy, set `BACKLOGBEAR_PORT=3100` in a local `.env` file before starting and open [port 3100](http://127.0.0.1:3100). For a remote machine, forward the default port with `ssh -L 3000:127.0.0.1:3000 you@your-host` and open the local URL.
 
 </details>
 
 ## Models and keys
 
-| How you run Jeeruh | What powers the assistant |
+| How you run Backlog Bear | What powers the assistant |
 | --- | --- |
 | **Local AI quick start** · `compose.ai.yaml` | **Qwen2.5 1.5B Instruct** in 4-bit Q4_K_M format, served by llama.cpp. Downloaded once and kept on your machine. |
-| **App only** · `compose.yaml` | No model by default. [Built-in actions](#ask-jeeruh) still handle sprint briefs, blocker tracing, triage and workload balancing. |
+| **App only** · `compose.yaml` | No model by default. [Built-in actions](#ask-backlog-bear) still handle sprint briefs, blocker tracing, triage and workload balancing. |
 | **Your own endpoint** · `compose.yaml` | A LiteLLM proxy or another OpenAI-compatible chat completions service with JSON output. Choose the model size, provider and hardware. |
 | **Disconnected installation** · [offline guide](docs/hospital.md#choose-a-model) | Supply an approved local GGUF. The optional SmolLM2 **360M** example is a smoke test for installation. |
 
@@ -85,14 +85,14 @@ If port 3000 is busy, set `JEERUH_PORT=3100` in a local `.env` file before start
 Use standard Compose for your own gateway. If you started the local AI preset, first run `docker compose -f compose.ai.yaml down` in the same directory. Keep the data volume. In your local `.env`, substitute the base URL and aliases from your [LiteLLM proxy](https://docs.litellm.ai/docs/proxy/user_keys).
 
 ```dotenv
-JEERUH_AI_URL=https://gateway.example.org/v1
-JEERUH_AI_MODEL=team-default
-JEERUH_AI_ALLOWED_MODELS=team-default,engineering
-JEERUH_AI_PERSONAL_KEYS=true
+BACKLOGBEAR_AI_URL=https://gateway.example.org/v1
+BACKLOGBEAR_AI_MODEL=team-default
+BACKLOGBEAR_AI_ALLOWED_MODELS=team-default,engineering
+BACKLOGBEAR_AI_PERSONAL_KEYS=true
 ```
 
-- **One workspace key** — Set `JEERUH_AI_KEY` to a restricted [virtual key](https://docs.litellm.ai/docs/proxy/virtual_keys) in the server environment. Leave out `JEERUH_AI_PERSONAL_KEYS` to disable personal keys.
-- **Individual keys** — With the opt-in above, open **Ask Jeeruh → Model** below the prompt. Choose an alias and select **Use my API key for this chat**. Check the destination shown. Jeeruh passes the key to that gateway for model requests and clears it when you reset or close the chat.
+- **One workspace key** — Set `BACKLOGBEAR_AI_KEY` to a restricted [virtual key](https://docs.litellm.ai/docs/proxy/virtual_keys) in the server environment. Leave out `BACKLOGBEAR_AI_PERSONAL_KEYS` to disable personal keys.
+- **Individual keys** — With the opt-in above, open **Ask Backlog Bear → Model** below the prompt. Choose an alias and select **Use my API key for this chat**. Check the destination shown. Backlog Bear passes the key to that gateway for model requests and clears it when you reset or close the chat.
 
 Run `docker compose up --build -d --wait`. Try *“Draft three tests for our login flow.”* The operator controls the endpoint and model list. Review [data flow, HTTPS and logging](docs/self-hosting.md#litellm-and-compatible-gateways) before connecting a provider. Personal keys are disabled in isolated mode.
 
@@ -101,11 +101,11 @@ Run `docker compose up --build -d --wait`. Try *“Draft three tests for our log
 Give an assistant access to **one project** or build an integration without running a model. Ask *“Which issues are blocked this sprint, and what has to ship first?”*
 
 1. In **Settings → Developer access**, create a **Read only** token. Choose a project and expiry. Save the token in a private file outside the checkout.
-2. On the client machine, install **Node.js 24** and run `npm ci` in your Jeeruh checkout.
+2. On the client machine, install **Node.js 24** and run `npm ci` in your Backlog Bear checkout.
 3. Open **MCP setup**, copy the configuration, replace the two paths and restart your MCP client. [Full configuration and example](docs/developers.md#connect-an-mcp-client).
 
 <p align="center">
-  <a href="docs/screenshots/personal.webp"><img width="22%" src="docs/screenshots/personal.webp" alt="Choose a model and personal key in Ask Jeeruh"></a>
+  <a href="docs/screenshots/personal.webp"><img width="22%" src="docs/screenshots/personal.webp" alt="Choose a model and personal key in Ask Backlog Bear"></a>
   <a href="docs/screenshots/tokens.webp"><img width="40%" src="docs/screenshots/tokens.webp" alt="Create a scoped, expiring project token"></a>
   <a href="docs/screenshots/mcp.webp"><img width="33%" src="docs/screenshots/mcp.webp" alt="Copy the MCP client configuration"></a>
 </p>
@@ -115,7 +115,7 @@ Give an assistant access to **one project** or build an integration without runn
 | Read | `get_project` · `get_sprint` · `search_issues` · `get_issue` |
 | Opt-in writes | `create_issue` · `update_issue` · `add_comment` |
 
-The stdio adapter also provides the `sprint_checkin` prompt. Writes require editor access, a write token and `JEERUH_MCP_WRITE=true` in the MCP client. **A write token permits direct HTTP changes immediately.** Use a client approved to handle your data. The hardened, MFA-required and SSO profiles disable developer tokens.
+The stdio adapter also provides the `sprint_checkin` prompt. Writes require editor access, a write token and `BACKLOGBEAR_MCP_WRITE=true` in the MCP client. **A write token permits direct HTTP changes immediately.** Use a client approved to handle your data. The hardened, MFA-required and SSO profiles disable developer tokens.
 
 <details>
 <summary><strong>Try the included standup client with a read-only token</strong></summary>
@@ -123,8 +123,8 @@ The stdio adapter also provides the `sprint_checkin` prompt. Writes require edit
 From your checkout after `npm ci`, set your origin and token path. The [example](examples/standup.mjs) launches the MCP server, reads the active sprint and prints completed work, points and blocked issue keys.
 
 ```sh
-export JEERUH_URL=http://127.0.0.1:3000
-export JEERUH_TOKEN_FILE="$HOME/.config/jeeruh/standup.token"
+export BACKLOGBEAR_URL=http://127.0.0.1:3000
+export BACKLOGBEAR_TOKEN_FILE="$HOME/.config/backlogbear/standup.token"
 node examples/standup.mjs
 ```
 
@@ -132,7 +132,7 @@ node examples/standup.mjs
 
 **Building an integration?** Fetch `GET /api/v1/openapi.json` on your instance, [call the HTTP tools](docs/developers.md#http-api) or [add a tool](docs/developers.md#add-a-tool). One catalog supplies the HTTP input schemas, OpenAPI and MCP.
 
-## Inside Jeeruh
+## Inside Backlog Bear
 
 ### One board, two ways to plan
 
@@ -148,12 +148,12 @@ Choose **Columns**, **List** or **Calendar** in either mode. Drag a List row to 
 
 Go from a rough note to a reproducible bug report. The editor puts the description and planning fields side by side. Pick a template for a bug, story, feature or task, then use headings, lists, checkboxes, quotes, links, inline code, code blocks and tables. **Create another** keeps you in the flow during backlog entry.
 
-[![The Jeeruh issue editor with formatted reproduction steps, expected behavior and scheduling details](docs/screenshots/compose.webp)](docs/screenshots/compose.webp)
+[![The Backlog Bear issue editor with formatted reproduction steps, expected behavior and scheduling details](docs/screenshots/compose.webp)](docs/screenshots/compose.webp)
 
 | Workflow | What you can do |
 | --- | --- |
 | **Organize** | Create projects with custom issue keys. Set type, priority, status, sprint, assignee, due date, story points, time estimate and labels. Clone an issue as an owner. |
-| **Break work down** | Group stories, bugs and tasks under an epic. Add subtasks and checklists, link duplicates and trace dependencies. Jeeruh checks for cycles. |
+| **Break work down** | Group stories, bugs and tasks under an epic. Add subtasks and checklists, link duplicates and trace dependencies. Backlog Bear checks for cycles. |
 | **Collaborate** | Watch issues, mention teammates, edit comments and follow updates in Inbox. Attach a cover image and up to ten files per issue, each up to 4 MiB. |
 | **Track effort** | Log time with notes, compare actual work with the original estimate and see who changed key fields in History. |
 | **Plan a sprint** | Set dates and goals. Drag work between the backlog and future sprints. Send unfinished issues to the next sprint or return them to the backlog. |
@@ -193,7 +193,7 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 
 </details>
 
-**Keyboard shortcuts** &nbsp; <kbd>C</kbd> Create issue &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>K</kbd> Search &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>J</kbd> Ask Jeeruh &nbsp; · &nbsp; <kbd>Esc</kbd> Close
+**Keyboard shortcuts** &nbsp; <kbd>C</kbd> Create issue &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>K</kbd> Search &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>J</kbd> Ask Backlog Bear &nbsp; · &nbsp; <kbd>Esc</kbd> Close
 
 ## Moving from Jira
 
@@ -207,7 +207,7 @@ Start with the [feature comparison and migration guide](docs/jira.md). It covers
 
 Imports accept up to 500 rows per batch. **Permissions, comments, attachments, sprint history and change history stay in Jira.** Check every issue can be shared with the destination project before importing real work. Keep your original export and test your queries against the [supported JQL subset](docs/jira.md#search-and-bulk-operations).
 
-## Ask Jeeruh
+## Ask Backlog Bear
 
 | Try asking | What happens |
 | --- | --- |
@@ -217,7 +217,7 @@ Imports accept up to 500 rows per batch. **Permissions, comments, attachments, s
 | “Triage the backlog” | Get suggested owners and labels from similar issues in this project, with example issue IDs. |
 | “Draft three tasks to test the new sign-in flow” | A configured language model can propose new issues for review. |
 
-The first four requests run inside Jeeruh. For open-ended requests, Jeeruh sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
+The first four requests run inside Backlog Bear. For open-ended requests, Backlog Bear sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
 
 The quick start uses a small CPU model. Check its answers and test larger models against your own workload. To connect an existing OpenAI-compatible endpoint, use the standard Compose file and [model configuration guide](docs/self-hosting.md#model-configuration-and-data-flow).
 
@@ -234,7 +234,7 @@ The quick start uses a small CPU model. Check its answers and test larger models
 > [!IMPORTANT]
 > The quick start is for evaluation. For healthcare use, start with synthetic data and review the [HIPAA safeguards checklist](docs/hipaa.md) with your security and privacy teams. Self-hosting alone cannot establish compliance.
 
-Jeeruh runs one workspace per installation with a single application replica. Back up your database before upgrading. Test your expected workload and review the [upgrade notes](docs/jira.md#existing-installations) before rolling it out.
+Backlog Bear runs one workspace per installation with a single application replica. Back up your database before upgrading. Test your expected workload and review the [upgrade notes](docs/jira.md#existing-installations) before rolling it out.
 
 ## Develop locally
 
@@ -249,8 +249,8 @@ Open the [local demo](http://127.0.0.1:5173). The sample database lives in `data
 
 Build the public website separately with `npm run site:build`. See [website development](CONTRIBUTING.md#public-website) for the preview and deployment steps.
 
-[Developer guide](docs/developers.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/jeeruh/issues/new) · [Checks](https://github.com/tcamp4/jeeruh/actions/workflows/checks.yml)
+[Developer guide](docs/developers.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/backlogbear/issues/new) · [Checks](https://github.com/tcamp4/backlogbear/actions/workflows/checks.yml)
 
 ## License
 
-Jeeruh is open source under the [MIT License](LICENSE). All Jeeruh features are in this repository. See the [third-party notices](public/third-party.txt), [artwork credits](docs/artwork.md) and [model details](docs/example-model.md) for the separately licensed components. Model weights are downloaded separately.
+Backlog Bear is open source under the [MIT License](LICENSE). All Backlog Bear features are in this repository. See the [third-party notices](public/third-party.txt), [artwork credits](docs/artwork.md) and [model details](docs/example-model.md) for the separately licensed components. Model weights are downloaded separately.

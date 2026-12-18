@@ -5,7 +5,7 @@ dir="${1:?Specify a new directory outside the source checkout}"
 umask 077
 mkdir "$dir"
 test -s private/model/model.gguf
-docker image save -o "$dir/images.tar" jeeruh:0.5.0 jeeruh-backup:0.5.0 jeeruh-model:0.5.0 jeeruh-edge:0.5.0 jeeruh-postgres:0.5.0
+docker image save -o "$dir/images.tar" backlogbear:0.5.1 backlogbear-backup:0.5.1 backlogbear-model:0.5.1 backlogbear-edge:0.5.1 backlogbear-postgres:0.5.1
 cp private/model/model.gguf "$dir/model.gguf"
 cd "$dir"
 if command -v sha256sum >/dev/null 2>&1; then

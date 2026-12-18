@@ -18,26 +18,34 @@ test('legacy settings still select the same keys, policy and AI endpoint', () =>
     VIRA_SETUP_TOKEN: '3'.repeat(32),
   }
   const current = Object.fromEntries(
+    Object.entries(legacy).map(([k, v]) => [k.replace('VIRA_', 'BACKLOGBEAR_'), v]),
+  )
+  const previous = Object.fromEntries(
     Object.entries(legacy).map(([k, v]) => [k.replace('VIRA_', 'JEERUH_'), v]),
   )
   assert.deepEqual(settings(legacy), settings(current))
-  assert.throws(() => settings({ ...legacy, JEERUH_HARDENED: 'false' }), /Conflicting settings/)
+  assert.deepEqual(settings(previous), settings(current))
+  assert.throws(() => settings({ ...previous, BACKLOGBEAR_HARDENED: 'false' }), /Conflicting settings/)
+  assert.throws(() => settings({ ...previous, VIRA_HARDENED: 'false' }), /Conflicting settings/)
+  assert.throws(() => settings({ ...legacy, BACKLOGBEAR_HARDENED: 'false' }), /Conflicting settings/)
   assert.throws(() => settings({ ...current, VIRA_AUDIT_KEY_FILE: 'file' }), /only one source/)
 })
 
-test('SQLite upgrades reuse the original file and refuse ambiguous workspaces', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'jeeruh-upgrade-'))
-  t.after(() => rmSync(directory, { recursive: true }))
-  const env = { JEERUH_DATA_DIR: directory }
-  const legacy = resolve(directory, 'vira.sqlite'),
-    fresh = resolve(directory, 'jeeruh.sqlite')
-  assert.equal(sqlitePath(env), fresh)
-  writeFileSync(legacy, '')
-  assert.equal(sqlitePath(env), legacy)
-  writeFileSync(fresh, '')
-  assert.throws(() => sqlitePath(env), /JEERUH_DB/)
-  assert.equal(sqlitePath(environment({ ...env, VIRA_DB: legacy })), legacy)
-})
+for (const name of ['jeeruh', 'vira']) {
+  test('SQLite upgrades reuse ' + name + '.sqlite and refuse ambiguous workspaces', (t) => {
+    const directory = mkdtempSync(join(tmpdir(), 'backlogbear-upgrade-'))
+    t.after(() => rmSync(directory, { recursive: true }))
+    const env = environment({ [name.toUpperCase() + '_DATA_DIR']: directory })
+    const legacy = resolve(directory, name + '.sqlite'),
+      fresh = resolve(directory, 'backlogbear.sqlite')
+    assert.equal(sqlitePath(env), fresh)
+    writeFileSync(legacy, '')
+    assert.equal(sqlitePath(env), legacy)
+    writeFileSync(fresh, '')
+    assert.throws(() => sqlitePath(env), /BACKLOGBEAR_DB/)
+    assert.equal(sqlitePath(environment({ ...env, [name.toUpperCase() + '_DB']: legacy })), legacy)
+  })
+}
 
 test('only the TLS gateway is published, application and inference stay on internal networks', () => {
   const stack = parse(readFileSync('compose.hospital.yaml', 'utf8'), { merge: true })
@@ -50,8 +58,8 @@ test('only the TLS gateway is published, application and inference stay on inter
   }
   assert.deepEqual(stack.services.model.networks, ['inference'])
   assert.deepEqual(stack.services.backup.secrets, ['backup'])
-  assert.ok(!stack.services.jeeruh.secrets.includes('admin-url'))
-  assert.equal(stack.services.jeeruh.environment.JEERUH_HARDENED, 'true')
+  assert.ok(!stack.services.backlogbear.secrets.includes('admin-url'))
+  assert.equal(stack.services.backlogbear.environment.BACKLOGBEAR_HARDENED, 'true')
   assert.ok(stack.services.model.command.includes('--offline'))
   assert.equal(stack.services.model.secrets, undefined)
 })
@@ -75,7 +83,7 @@ test('Kubernetes uses default deny, preloaded images and restricted pods without
   )
   for (const doc of docs) {
     if (doc.kind === 'Namespace') continue
-    assert.equal(doc.metadata.namespace, 'jeeruh')
+    assert.equal(doc.metadata.namespace, 'backlogbear')
     if (doc.kind === 'Service') assert.equal(doc.spec.type ?? 'ClusterIP', 'ClusterIP')
     const pod =
       doc.kind === 'Pod' ? doc.spec : (doc.spec.template?.spec ?? doc.spec.jobTemplate?.spec.template.spec)
@@ -98,8 +106,8 @@ test('quick start isolates the model and never mounts workspace data in the down
   assert.equal(stack.services.model.ports, undefined)
   assert.equal(stack.services.model.healthcheck.test[0], 'CMD')
   assert.ok(stack.services.model.command.includes('--offline'))
-  assert.equal(stack.services.jeeruh.environment.JEERUH_AIR_GAP, 'true')
-  assert.equal(stack.services.jeeruh.environment.JEERUH_AI_KEY, '')
+  assert.equal(stack.services.backlogbear.environment.BACKLOGBEAR_AIR_GAP, 'true')
+  assert.equal(stack.services.backlogbear.environment.BACKLOGBEAR_AI_KEY, '')
   assert.deepEqual(stack.services.weights.volumes, [
     './scripts/fetch-quickstart-model.sh:/fetch.sh:ro',
     'model-weights:/weights',

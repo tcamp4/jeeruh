@@ -6,7 +6,7 @@ const issue = z
   .trim()
   .toUpperCase()
   .regex(/^[A-Z][A-Z0-9]{1,7}-[0-9]+$/)
-  .describe('Jeeruh issue key, e.g. ORB-142')
+  .describe('Backlog Bear issue key, e.g. ORB-142')
 const revision = z
   .int()
   .positive()
@@ -33,7 +33,7 @@ export const catalog = {
   },
   search_issues: {
     description:
-      'Search this project using Jeeruh JQL, e.g. status != Done AND assignee = currentUser() ORDER BY priority DESC. Omit query for all visible issues.',
+      'Search this project using Backlog Bear JQL, e.g. status != Done AND assignee = currentUser() ORDER BY priority DESC. Omit query for all visible issues.',
     write: false,
     input: z.strictObject({
       query: z.string().max(1500).optional(),

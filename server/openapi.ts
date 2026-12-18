@@ -15,7 +15,7 @@ export function toolSpec() {
       tags: [tool.write ? 'Write' : 'Read'],
       parameters: [
         {
-          name: 'X-Jeeruh',
+          name: 'X-BacklogBear',
           in: 'header',
           required: true,
           schema: { type: 'string', const: '1', default: '1' },
@@ -37,7 +37,7 @@ export function toolSpec() {
   })
   return {
     openapi: '3.1.0',
-    info: { title: 'Jeeruh project tools', version: pkg.version },
+    info: { title: 'Backlog Bear project tools', version: pkg.version },
     security: [{ projectToken: [] }],
     components: { securitySchemes: { projectToken: { type: 'http', scheme: 'bearer' } } },
     paths: Object.fromEntries(paths),

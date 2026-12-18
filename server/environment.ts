@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-// Keep existing installations working while operators rename their environment variables.
+// Installations may span both previous names. Never guess between conflicting secrets.
 export function environment(input: NodeJS.ProcessEnv = process.env) {
   const env = { ...input }
   for (const [name, value] of Object.entries(input)) {
-    if (!name.startsWith('VIRA_') || value === undefined) continue
-    const key = 'JEERUH_' + name.slice(5)
+    const match = /^(?:JEERUH|VIRA)_(.+)$/.exec(name)
+    if (!match || value === undefined) continue
+    const key = 'BACKLOGBEAR_' + match[1]
     if (env[key] !== undefined && env[key] !== value)
       throw new Error('Conflicting settings for ' + key + ' and ' + name)
     env[key] = value
@@ -15,12 +16,11 @@ export function environment(input: NodeJS.ProcessEnv = process.env) {
 }
 
 export function sqlitePath(env: NodeJS.ProcessEnv) {
-  if (env.JEERUH_DB) return resolve(env.JEERUH_DB)
-  const directory = env.JEERUH_DATA_DIR || 'data'
-  const current = resolve(directory, 'jeeruh.sqlite')
-  const legacy = resolve(directory, 'vira.sqlite')
-  if (!existsSync(legacy)) return current
-  if (existsSync(current))
-    throw new Error('Two workspace databases found. Set JEERUH_DB to the intended database.')
-  return legacy
+  if (env.BACKLOGBEAR_DB) return resolve(env.BACKLOGBEAR_DB)
+  const directory = env.BACKLOGBEAR_DATA_DIR || 'data'
+  const paths = ['backlogbear.sqlite', 'jeeruh.sqlite', 'vira.sqlite'].map((file) => resolve(directory, file))
+  const databases = paths.filter((file) => existsSync(file))
+  if (databases.length > 1)
+    throw new Error('Multiple workspace databases found. Set BACKLOGBEAR_DB to the intended database.')
+  return databases[0] ?? paths[0]
 }

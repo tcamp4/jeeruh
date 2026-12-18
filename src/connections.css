@@ -29,8 +29,8 @@
   font-weight: 600;
 }
 .dev-tabs button[aria-pressed='true'] {
-  color: var(--purple);
-  border-color: var(--purple);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .token-fields,
 .token-scope {
@@ -52,10 +52,10 @@
   font-size: 14px;
 }
 .token-scope button[aria-pressed='true'] {
-  color: var(--purple);
+  color: var(--accent);
   background: #f7f5ff;
-  border-color: #9983fc;
-  box-shadow: 0 0 0 1px #8566ff22;
+  border-color: #e69061;
+  box-shadow: 0 0 0 1px #d66d4122;
 }
 .token-scope small,
 .token-entry small {
@@ -91,7 +91,7 @@
   overflow-wrap: anywhere;
 }
 .token-entry svg {
-  color: var(--purple);
+  color: var(--accent);
 }
 .token-entry .link {
   font-size: 13px;
@@ -102,7 +102,7 @@
   padding: 16px;
 }
 .token-result h3 {
-  color: var(--purple);
+  color: var(--accent);
 }
 .token-result input,
 .client-config {
@@ -112,7 +112,7 @@
 }
 .client-config {
   background: #1d1b32;
-  color: #e6e4fe;
+  color: #f6e7dd;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -144,7 +144,7 @@
   text-align: left;
   background: #f8f7fe;
   padding: 12px;
-  border: 1px solid #e6e1ff;
+  border: 1px solid #f9e2da;
   border-radius: 12px;
   display: grid;
   gap: 9px;

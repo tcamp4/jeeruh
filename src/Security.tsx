@@ -191,7 +191,7 @@ export function SecurityPanel() {
             disabled={!report}
             className="button small"
             onClick={() =>
-              void download('audit?export=1', 'jeeruh-audit.json').catch((e) => notify(e.message))
+              void download('audit?export=1', 'backlogbear-audit.json').catch((e) => notify(e.message))
             }
           >
             <Download size={15} />

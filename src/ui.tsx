@@ -102,14 +102,17 @@ export async function request<T>(path: string, body?: unknown, active = false): 
     '/api/' + path,
     body === undefined
       ? active
-        ? { headers: { 'X-Jeeruh-Active': '1' } }
+        ? { headers: { 'X-BacklogBear-Active': '1' } }
         : {}
       : {
           method: 'POST',
           headers:
             body instanceof FormData
-              ? { 'X-Jeeruh': '1' }
-              : { 'Content-Type': body instanceof File ? body.type : 'application/json', 'X-Jeeruh': '1' },
+              ? { 'X-BacklogBear': '1' }
+              : {
+                  'Content-Type': body instanceof File ? body.type : 'application/json',
+                  'X-BacklogBear': '1',
+                },
           body: body instanceof File || body instanceof FormData ? body : JSON.stringify(body),
         },
   )
@@ -141,8 +144,8 @@ export function useStored<T>(key: string, initial: T, persist = true) {
 export function Brand() {
   return (
     <span className="brand">
-      <img src="/jeeruh.svg" alt="" />
-      Jeeruh
+      <img src="/backlogbear.svg" alt="" />
+      Backlog Bear
     </span>
   )
 }

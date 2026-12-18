@@ -148,9 +148,9 @@ function ImportDialog({ close, done }: { close: Close; done: Close }) {
                 ))}
               </div>
               <p className="hint">
-                New backlog issues get Jeeruh IDs. Original keys stay searchable. New components and versions
-                are created as needed. Creation rules run on import. Comments, attachments, sprint history and
-                permissions are excluded.
+                New backlog issues get Backlog Bear IDs. Original keys stay searchable. New components and
+                versions are created as needed. Creation rules run on import. Comments, attachments, sprint
+                history and permissions are excluded.
               </p>
               <label className="check">
                 <input type="checkbox" checked={confirmed} onChange={(e) => confirm(e.target.checked)} />I
@@ -373,7 +373,7 @@ export function Issues() {
       })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-      a.download = 'jeeruh-issues-' + isoDay() + '.csv'
+      a.download = 'backlogbear-issues-' + isoDay() + '.csv'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) {

@@ -115,23 +115,23 @@ export function settings(input = process.env) {
     if (!value) throw new Error('Missing ' + name)
     return value
   }
-  const hardened = flag('JEERUH_HARDENED')
-  const isolated = hardened || flag('JEERUH_AIR_GAP')
-  const secure = hardened || flag('JEERUH_SECURE_COOKIE')
-  const mfa = hardened || flag('JEERUH_REQUIRE_MFA')
-  const privacy = env.JEERUH_AI_PRIVACY || (hardened ? 'block' : 'redact')
+  const hardened = flag('BACKLOGBEAR_HARDENED')
+  const isolated = hardened || flag('BACKLOGBEAR_AIR_GAP')
+  const secure = hardened || flag('BACKLOGBEAR_SECURE_COOKIE')
+  const mfa = hardened || flag('BACKLOGBEAR_REQUIRE_MFA')
+  const privacy = env.BACKLOGBEAR_AI_PRIVACY || (hardened ? 'block' : 'redact')
   if ((privacy !== 'redact' && privacy !== 'block' && privacy !== 'off') || (hardened && privacy === 'off'))
     throw new Error('Invalid AI privacy policy')
   let sso: SSO | undefined
-  if (env.JEERUH_AUTH === 'oidc') {
+  if (env.BACKLOGBEAR_AUTH === 'oidc') {
     sso = {
-      issuer: required('JEERUH_OIDC_ISSUER'),
-      client: required('JEERUH_OIDC_CLIENT_ID'),
-      clientSecret: required('JEERUH_OIDC_CLIENT_SECRET'),
-      origin: required('JEERUH_ORIGIN'),
-      owner: required('JEERUH_OWNER_SUB'),
-      group: required('JEERUH_OIDC_GROUP'),
-      acr: mfa ? required('JEERUH_OIDC_ACR') : env.JEERUH_OIDC_ACR || '',
+      issuer: required('BACKLOGBEAR_OIDC_ISSUER'),
+      client: required('BACKLOGBEAR_OIDC_CLIENT_ID'),
+      clientSecret: required('BACKLOGBEAR_OIDC_CLIENT_SECRET'),
+      origin: required('BACKLOGBEAR_ORIGIN'),
+      owner: required('BACKLOGBEAR_OWNER_SUB'),
+      group: required('BACKLOGBEAR_OIDC_GROUP'),
+      acr: mfa ? required('BACKLOGBEAR_OIDC_ACR') : env.BACKLOGBEAR_OIDC_ACR || '',
     }
     if (
       new URL(sso.origin).origin !== sso.origin ||
@@ -139,13 +139,14 @@ export function settings(input = process.env) {
       !sso.issuer.startsWith('https://')
     )
       throw new Error('Use HTTPS for SSO and an origin without a path')
-    if (isolated && new URL(sso.issuer).origin !== env.JEERUH_IDP_ALLOWED_ORIGIN)
+    if (isolated && new URL(sso.issuer).origin !== env.BACKLOGBEAR_IDP_ALLOWED_ORIGIN)
       throw new Error('Pin an internal identity origin for isolated SSO')
-  } else if (env.JEERUH_AUTH && env.JEERUH_AUTH !== 'local') throw new Error('Unsupported JEERUH_AUTH')
-  const setup = secret('JEERUH_SETUP_TOKEN', env)
-  const encryption = keyBytes(secret('JEERUH_DATA_KEY', env))
-  const audit = keyBytes(secret('JEERUH_AUDIT_KEY', env))
-  if (mfa && !sso && !encryption) throw new Error('Local MFA requires JEERUH_DATA_KEY')
+  } else if (env.BACKLOGBEAR_AUTH && env.BACKLOGBEAR_AUTH !== 'local')
+    throw new Error('Unsupported BACKLOGBEAR_AUTH')
+  const setup = secret('BACKLOGBEAR_SETUP_TOKEN', env)
+  const encryption = keyBytes(secret('BACKLOGBEAR_DATA_KEY', env))
+  const audit = keyBytes(secret('BACKLOGBEAR_AUDIT_KEY', env))
+  if (mfa && !sso && !encryption) throw new Error('Local MFA requires BACKLOGBEAR_DATA_KEY')
   if (
     hardened &&
     (!encryption || !audit || encryption.equals(audit) || (!sso && (!setup || setup.length < 32)))
@@ -153,12 +154,15 @@ export function settings(input = process.env) {
     throw new Error(
       'Hardened mode requires separate data and audit keys, plus a local bootstrap token unless using SSO',
     )
-  const idle = Number(env.JEERUH_IDLE_MINUTES || (hardened ? 15 : 60))
+  const idle = Number(env.BACKLOGBEAR_IDLE_MINUTES || (hardened ? 15 : 60))
   if (!Number.isInteger(idle) || idle < 1 || idle > (hardened ? 30 : 1440))
     throw new Error('Invalid idle timeout')
-  const personalKeys = flag('JEERUH_AI_PERSONAL_KEYS')
+  const personalKeys = flag('BACKLOGBEAR_AI_PERSONAL_KEYS')
   const integrations =
-    !hardened && !mfa && !sso && (env.JEERUH_INTEGRATIONS === undefined || flag('JEERUH_INTEGRATIONS'))
+    !hardened &&
+    !mfa &&
+    !sso &&
+    (env.BACKLOGBEAR_INTEGRATIONS === undefined || flag('BACKLOGBEAR_INTEGRATIONS'))
   const policy: Policy = {
     integrations,
     hardened,
@@ -171,9 +175,9 @@ export function settings(input = process.env) {
     idle: idle * 60000,
     lifetime: hardened ? 8 * 3600000 : 14 * 86400000,
   }
-  const { JEERUH_AI_URL: url, JEERUH_AI_MODEL: name } = env
+  const { BACKLOGBEAR_AI_URL: url, BACKLOGBEAR_AI_MODEL: name } = env
   let model: Model | null = null
-  if (!!url !== !!name) throw new Error('Provide both JEERUH_AI_URL and JEERUH_AI_MODEL')
+  if (!!url !== !!name) throw new Error('Provide both BACKLOGBEAR_AI_URL and BACKLOGBEAR_AI_MODEL')
   if (personalKeys && (!url || isolated))
     throw new Error('Personal keys require a configured, non-isolated model endpoint')
   if (url && name) {
@@ -196,12 +200,12 @@ export function settings(input = process.env) {
       throw new Error('Isolated inference is restricted to the internal model service')
     const allowed = [
       ...new Set(
-        env.JEERUH_AI_ALLOWED_MODELS?.split(',')
+        env.BACKLOGBEAR_AI_ALLOWED_MODELS?.split(',')
           .map((s) => s.trim())
           .filter(Boolean) ?? [],
       ),
     ]
-    if ((isolated || env.JEERUH_AI_ALLOWED_MODELS) && !allowed.includes(name))
+    if ((isolated || env.BACKLOGBEAR_AI_ALLOWED_MODELS) && !allowed.includes(name))
       throw new Error('Model is not on the allowlist')
     const models = [name, ...(isolated ? [] : allowed.filter((m) => m !== name))]
     if (models.length > 40 || models.some((m) => m.length > 180 || /[\x00-\x1f]/.test(m)))
@@ -212,7 +216,7 @@ export function settings(input = process.env) {
       models,
       personalKeys,
       structured: isolated,
-      key: secret('JEERUH_AI_KEY', env),
+      key: secret('BACKLOGBEAR_AI_KEY', env),
       privacy,
     }
   }

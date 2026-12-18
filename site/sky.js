@@ -21,14 +21,14 @@ function drawSky() {
     sky.fillRect(x - r, y - r, r * 2, r * 2)
   }
   sky.globalCompositeOperation = 'screen'
-  glow(145, 470, 370, '#4224995a')
-  glow(1470, 450, 350, '#91376138')
-  glow(790, 725, 670, '#533eaf60')
+  glow(145, 470, 370, '#a637125a')
+  glow(1470, 450, 350, '#bb224538')
+  glow(790, 725, 670, '#992d2860')
   for (let i = 0; i < (small ? 165 : 510); i++) {
     const x = random() * 1600,
       y = random() * 820
     const size = 0.28 + random() ** 6 * 1.15
-    sky.fillStyle = 'rgba(216,213,255,' + (0.12 + random() * 0.57) + ')'
+    sky.fillStyle = 'rgba(255,224,205,' + (0.12 + random() * 0.57) + ')'
     sky.beginPath()
     sky.ellipse(x, y, (size * 1600 * h) / (w * 1120), size, 0, 0, Math.PI * 2)
     sky.fill()
@@ -61,8 +61,8 @@ function drawSky() {
       sky.scale(0.92, 0.92)
     }
     const rainbow = right
-      ? ['#8c4af2', '#d75dfb', '#ff967f', '#ffbc85', '#f685b5', '#a772ff05']
-      : ['#6743ea', '#7a6bff', '#b096ff', '#7f3dff', '#bb7cfe', '#644ffc05']
+      ? ['#d63d74', '#f35c80', '#ff845d', '#ffd994', '#f6798f', '#f7789e05']
+      : ['#b93522', '#ff722b', '#ffd196', '#f55323', '#ff934b', '#ff823905']
     const offset = right ? 50 : 0
     const wave = right ? -46 : 0
     weave(
@@ -98,8 +98,8 @@ function drawSky() {
     [540, 486, 2.6],
   ]) {
     if (small) continue
-    glow(x, y, r * 4, '#b697ff44')
-    sky.fillStyle = '#e5dbff'
+    glow(x, y, r * 4, '#ffa45f44')
+    sky.fillStyle = '#ffe3c7'
     sky.beginPath()
     sky.moveTo(x, y - r * 1.45)
     for (let i = 0; i < 4; i++) {

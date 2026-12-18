@@ -3,14 +3,17 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 
-const { JEERUH_URL, JEERUH_TOKEN_FILE } = process.env
-if (!JEERUH_URL || !JEERUH_TOKEN_FILE) throw new Error('Set JEERUH_URL and JEERUH_TOKEN_FILE first.')
+import { environment } from '../server/environment.ts'
 
-const client = new Client({ name: 'jeeruh-standup', version: '1.0.0' })
+const { BACKLOGBEAR_URL, BACKLOGBEAR_TOKEN_FILE } = environment()
+if (!BACKLOGBEAR_URL || !BACKLOGBEAR_TOKEN_FILE)
+  throw new Error('Set BACKLOGBEAR_URL and BACKLOGBEAR_TOKEN_FILE first.')
+
+const client = new Client({ name: 'backlogbear-standup', version: '1.0.0' })
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: ['--experimental-strip-types', fileURLToPath(new URL('../server/mcp.ts', import.meta.url))],
-  env: { JEERUH_URL, JEERUH_TOKEN_FILE },
+  env: { BACKLOGBEAR_URL, BACKLOGBEAR_TOKEN_FILE },
 })
 try {
   await client.connect(transport)

@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Service
-metadata: {name: model, namespace: jeeruh}
+metadata: {name: model, namespace: backlogbear}
 spec:
   selector: {app: model}
   ports: [{name: http, port: 8080}]
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: model, namespace: jeeruh}
+metadata: {name: model, namespace: backlogbear}
 spec:
   replicas: 1
   strategy: {type: Recreate}
@@ -28,7 +28,7 @@ spec:
           configMap: {name: model-digest}
       initContainers:
         - name: verify
-          image: jeeruh-postgres:0.5.0
+          image: backlogbear-postgres:0.5.1
           imagePullPolicy: Never
           command: [sha256sum, -c, /approved/sha256sum]
           securityContext: &restricted
@@ -40,9 +40,9 @@ spec:
             - {name: checksum, mountPath: /approved, readOnly: true}
       containers:
         - name: model
-          image: jeeruh-model:0.5.0
+          image: backlogbear-model:0.5.1
           imagePullPolicy: Never
-          args: [-m, /weights/model.gguf, --alias, jeeruh-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
+          args: [-m, /weights/model.gguf, --alias, backlogbear-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
           securityContext: *restricted
           volumeMounts: [{name: weights, mountPath: /weights, readOnly: true}]
           ports: [{containerPort: 8080}]
@@ -55,20 +55,20 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: jeeruh, namespace: jeeruh}
+metadata: {name: backlogbear, namespace: backlogbear}
 spec:
-  selector: {app: jeeruh}
+  selector: {app: backlogbear}
   ports: [{name: http, port: 3000}]
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: jeeruh, namespace: jeeruh}
+metadata: {name: backlogbear, namespace: backlogbear}
 spec:
   replicas: 1
   strategy: {type: Recreate}
-  selector: {matchLabels: {app: jeeruh}}
+  selector: {matchLabels: {app: backlogbear}}
   template:
-    metadata: {labels: {app: jeeruh, database-client: "true"}}
+    metadata: {labels: {app: backlogbear, database-client: "true"}}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -76,23 +76,23 @@ spec:
         runAsUser: 1000
         seccompProfile: {type: RuntimeDefault}
       containers:
-        - name: jeeruh
-          image: jeeruh:0.5.0
+        - name: backlogbear
+          image: backlogbear:0.5.1
           imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           env:
-            - {name: JEERUH_HARDENED, value: "true"}
-            - {name: JEERUH_MANAGED_SCHEMA, value: "true"}
-            - {name: JEERUH_AI_URL, value: "http://model:8080/v1"}
-            - {name: JEERUH_AI_MODEL, value: jeeruh-local}
-            - {name: JEERUH_AI_ALLOWED_MODELS, value: jeeruh-local}
-            - {name: JEERUH_AI_PRIVACY, value: block}
-            - {name: JEERUH_DATA_KEY_FILE, value: /run/secrets/data}
-            - {name: JEERUH_AUDIT_KEY_FILE, value: /run/secrets/audit}
-            - {name: JEERUH_SETUP_TOKEN_FILE, value: /run/secrets/setup}
+            - {name: BACKLOGBEAR_HARDENED, value: "true"}
+            - {name: BACKLOGBEAR_MANAGED_SCHEMA, value: "true"}
+            - {name: BACKLOGBEAR_AI_URL, value: "http://model:8080/v1"}
+            - {name: BACKLOGBEAR_AI_MODEL, value: backlogbear-local}
+            - {name: BACKLOGBEAR_AI_ALLOWED_MODELS, value: backlogbear-local}
+            - {name: BACKLOGBEAR_AI_PRIVACY, value: block}
+            - {name: BACKLOGBEAR_DATA_KEY_FILE, value: /run/secrets/data}
+            - {name: BACKLOGBEAR_AUDIT_KEY_FILE, value: /run/secrets/audit}
+            - {name: BACKLOGBEAR_SETUP_TOKEN_FILE, value: /run/secrets/setup}
             - {name: DATABASE_URL_FILE, value: /run/secrets/database-url}
           ports: [{containerPort: 3000}]
           volumeMounts: [{name: runtime, mountPath: /run/secrets, readOnly: true}]
@@ -105,21 +105,21 @@ spec:
             limits: {memory: 1Gi}
       volumes:
         - name: runtime
-          secret: {secretName: jeeruh-runtime}
+          secret: {secretName: backlogbear-runtime}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
-metadata: {name: jeeruh, namespace: jeeruh}
+metadata: {name: backlogbear, namespace: backlogbear}
 spec:
   ingressClassName: internal
   tls:
-    - hosts: [jeeruh.hospital.test]
-      secretName: jeeruh-tls
+    - hosts: [backlogbear.hospital.test]
+      secretName: backlogbear-tls
   rules:
-    - host: jeeruh.hospital.test
+    - host: backlogbear.hospital.test
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
-              service: {name: jeeruh, port: {number: 3000}}
+              service: {name: backlogbear, port: {number: 3000}}
