@@ -4,8 +4,15 @@
 }
 
 :8080 {
-  @www host www.jeeruh.com
-  redir @www https://jeeruh.com{uri} permanent
+  @www host www.backlogbear.com
+  redir @www https://backlogbear.com{uri} permanent
+  @legacy_www host www.jeeruh.com
+  redir @legacy_www https://jeeruh.com{uri} permanent
+  @legacy {
+    host jeeruh.com
+    path / /index.html /robots.txt /sitemap.xml
+  }
+  rewrite @legacy /legacy{path}
   root * /srv
   encode zstd gzip
   header {
