@@ -1,0 +1,112 @@
+name: vira-hospital
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pull_policy: never
+services:
+  edge:
+    <<: *locked
+    image: vira-edge:0.3.0
+    restart: unless-stopped
+    user: "1000:1000"
+    ports: ["${VIRA_BIND:-127.0.0.1}:${VIRA_PORT:-8443}:8443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    tmpfs: ["/config:uid=1000", "/data:uid=1000", "/tmp:uid=1000"]
+    secrets: [cert, cert-key]
+    networks: [frontend, web]
+    depends_on:
+      vira: {condition: service_healthy}
+  postgres:
+    image: vira-postgres:0.3.0
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+      POSTGRES_DB: vira
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [postgres]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "vira", "-h", "127.0.0.1"]
+      interval: 4s
+      timeout: 3s
+      retries: 25
+  provision:
+    <<: *locked
+    image: vira:0.3.0
+    command: ["node","--experimental-strip-types","server/provision.ts"]
+    healthcheck: {disable: true}
+    environment:
+      VIRA_POSTGRES_ADMIN_FILE: /run/secrets/admin-url
+      VIRA_BACKUP_PASSWORD_FILE: /run/secrets/backup
+      VIRA_DB_PASSWORD_FILE: /run/secrets/application
+    networks: [storage]
+    secrets: [admin-url, application, backup]
+    depends_on:
+      postgres: {condition: service_healthy}
+  vira:
+    <<: *locked
+    image: vira:0.3.0
+    restart: unless-stopped
+    environment:
+      VIRA_HARDENED: "true"
+      VIRA_MANAGED_SCHEMA: "true"
+      VIRA_DATA_KEY_FILE: /run/secrets/data
+      VIRA_AUDIT_KEY_FILE: /run/secrets/audit
+      VIRA_SETUP_TOKEN_FILE: /run/secrets/setup
+      DATABASE_URL_FILE: /run/secrets/database-url
+      VIRA_AI_URL: http://model:8080/v1
+      VIRA_AI_MODEL: vira-local
+      VIRA_AI_ALLOWED_MODELS: vira-local
+      VIRA_AI_PRIVACY: ${VIRA_AI_PRIVACY:-block}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    secrets: [database-url, data, audit, setup]
+    depends_on:
+      provision: {condition: service_completed_successfully}
+      model: {condition: service_healthy}
+    networks: [web, storage, inference]
+  model:
+    <<: *locked
+    image: vira-model:0.3.0
+    user: "1000:1000"
+    restart: unless-stopped
+    command: ["-m","/weights/model.gguf","--alias","vira-local","--offline","--no-webui","--no-slots","--log-disable","--host","0.0.0.0","--port","8080","-c","8192","-np","1"]
+    volumes: ["./private/model/model.gguf:/weights/model.gguf:ro"]
+    networks: [inference]
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://127.0.0.1:8080/health"]
+      interval: 6s
+      timeout: 4s
+      retries: 35
+  backup:
+    <<: *locked
+    image: vira-backup:0.3.0
+    profiles: [maintenance]
+    networks: [storage]
+    secrets: [backup]
+    environment:
+      AGE_RECIPIENT: ${AGE_RECIPIENT:-}
+networks:
+  frontend: {}
+  web: {internal: true}
+  storage: {internal: true}
+  inference: {internal: true}
+volumes:
+  pgdata: {}
+secrets:
+  admin-url: {file: ./private/keys/admin-url}
+  backup: {file: ./private/keys/backup}
+  application: {file: ./private/keys/application}
+  database-url: {file: ./private/keys/database-url}
+  postgres: {file: ./private/keys/postgres}
+  setup: {file: ./private/keys/setup}
+  data: {file: ./private/keys/data}
+  audit: {file: ./private/keys/audit}
+  cert: {file: ./private/keys/tls.crt}
+  cert-key: {file: ./private/keys/tls.key}

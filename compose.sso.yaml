@@ -1,0 +1,24 @@
+# Apply over compose.hospital.yaml at first installation, with a dedicated
+# internal network shared only by the Vira app and the trusted OIDC broker.
+services:
+  vira:
+    environment:
+      VIRA_AUTH: oidc
+      VIRA_ORIGIN: ${VIRA_ORIGIN:?Set Vira public HTTPS origin}
+      VIRA_OIDC_ISSUER: ${VIRA_OIDC_ISSUER:?Set the HTTPS issuer URL}
+      VIRA_IDP_ALLOWED_ORIGIN: ${VIRA_IDP_ALLOWED_ORIGIN:?Pin issuer HTTPS origin}
+      VIRA_OIDC_CLIENT_ID: ${VIRA_OIDC_CLIENT_ID:-vira}
+      VIRA_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc-client
+      VIRA_OIDC_GROUP: ${VIRA_OIDC_GROUP:?Set the permitted group}
+      VIRA_OIDC_ACR: ${VIRA_OIDC_ACR:?Set an MFA assurance level}
+      VIRA_OWNER_SUB: ${VIRA_OWNER_SUB:?Set first owner subject ID}
+      NODE_EXTRA_CA_CERTS: /run/secrets/idp-ca
+    secrets: [oidc-client, idp-ca]
+    networks: [identity]
+networks:
+  identity:
+    name: ${VIRA_IDENTITY_NETWORK:-vira-identity}
+    external: true
+secrets:
+  oidc-client: {file: ./private/keys/oidc-client}
+  idp-ca: {file: ./private/keys/idp-ca.pem}

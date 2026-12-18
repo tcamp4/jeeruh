@@ -1,0 +1,75 @@
+<svg viewBox="0 0 1280 218" width="1280" height="218" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title">
+  <title id="title">Vira — Self-hosted issue tracking with a local AI agent</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".3">
+      <stop stop-color="#2c1964"/><stop offset=".45" stop-color="#141128"/><stop offset=".75" stop-color="#1a112b"/><stop offset="1" stop-color="#36204c"/>
+    </linearGradient>
+    <radialGradient id="violet">
+      <stop stop-color="#6941f5"/><stop offset="1" stop-color="#653bef" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dusk">
+      <stop stop-color="#ff8375"/><stop offset=".47" stop-color="#e35194" stop-opacity=".58"/><stop offset="1" stop-color="#c758ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slope"><stop stop-color="#ddc3ff"/><stop offset=".4" stop-color="#9071fc" stop-opacity="0"/><stop offset=".69" stop-color="#b196ff" stop-opacity="0"/><stop offset="1" stop-color="#ffb794"/></linearGradient>
+    <linearGradient id="upper" x2=".4" y2="1"><stop stop-color="#dfd6ff"/><stop offset="1" stop-color="#7041f7"/></linearGradient>
+    <linearGradient id="lower" x2=".5" y2="1"><stop stop-color="#bca9ff"/><stop offset="1" stop-color="#6135fa"/></linearGradient>
+    <clipPath id="frame"><rect width="1280" height="218" rx="24"/></clipPath>
+    <path id="spark" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="218" fill="url(#night)"/>
+    <ellipse cx="73" cy="167" rx="380" ry="223" fill="url(#violet)"/>
+    <ellipse cx="1189" cy="215" rx="355" ry="270" fill="url(#dusk)"/>
+    <g fill="none" stroke="url(#slope)" stroke-width="1.4" opacity=".49">
+    <path d="M-50 25 C148 -70 250 293 562 224 S969 38 1320 153"/>
+    <path d="M-50 35 C148 -60 250 289.2 562 230 S969 47 1320 159"/>
+    <path d="M-50 45 C148 -50 250 285.4 562 236 S969 56 1320 165"/>
+    <path d="M-50 55 C148 -40 250 281.6 562 242 S969 65 1320 171"/>
+    <path d="M-50 65 C148 -30 250 277.8 562 248 S969 74 1320 177"/>
+    <path d="M-50 75 C148 -20 250 274 562 254 S969 83 1320 183"/>
+    <path d="M-50 85 C148 -10 250 270.2 562 260 S969 92 1320 189"/>
+    <path d="M-50 95 C148 0 250 266.4 562 266 S969 101 1320 195"/>
+    <path d="M-50 105 C148 10 250 262.6 562 272 S969 110 1320 201"/>
+    <path d="M-50 115 C148 20 250 258.8 562 278 S969 119 1320 207"/>
+    <path d="M-50 125 C148 30 250 255 562 284 S969 128 1320 213"/>
+    <path d="M-50 135 C148 40 250 251.2 562 290 S969 137 1320 219"/>
+    <path d="M-50 145 C148 50 250 247.4 562 296 S969 146 1320 225"/>
+    <path d="M-50 155 C148 60 250 243.6 562 302 S969 155 1320 231"/>
+    <path d="M-50 165 C148 70 250 239.8 562 308 S969 164 1320 237"/>
+    <path d="M-50 175 C148 80 250 236 562 314 S969 173 1320 243"/>
+    <path d="M-50 185 C148 90 250 232.2 562 320 S969 182 1320 249"/>
+    <path d="M-50 195 C148 100 250 228.4 562 326 S969 191 1320 255"/>
+    </g>
+    <g fill="none" stroke="#ffcfbb" stroke-width="1.15" opacity=".32">
+    <path d="M720 229 C989 233 1034 80 1148 43 S1295 43 1350 7"/>
+    <path d="M720 234 C989 240 1034 85 1148 51 S1295 54 1350 18"/>
+    <path d="M720 239 C989 247 1034 90 1148 59 S1295 65 1350 29"/>
+    <path d="M720 244 C989 254 1034 95 1148 67 S1295 76 1350 40"/>
+    <path d="M720 249 C989 261 1034 100 1148 75 S1295 87 1350 51"/>
+    <path d="M720 254 C989 268 1034 105 1148 83 S1295 98 1350 62"/>
+    <path d="M720 259 C989 275 1034 110 1148 91 S1295 109 1350 73"/>
+    <path d="M720 264 C989 282 1034 115 1148 99 S1295 120 1350 84"/>
+    <path d="M720 269 C989 289 1034 120 1148 107 S1295 131 1350 95"/>
+    <path d="M720 274 C989 296 1034 125 1148 115 S1295 142 1350 106"/>
+    <path d="M720 279 C989 303 1034 130 1148 123 S1295 153 1350 117"/>
+    <path d="M720 284 C989 310 1034 135 1148 131 S1295 164 1350 128"/>
+    <path d="M720 289 C989 317 1034 140 1148 139 S1295 175 1350 139"/>
+    <path d="M720 294 C989 324 1034 145 1148 147 S1295 186 1350 150"/>
+    <path d="M720 299 C989 331 1034 150 1148 155 S1295 197 1350 161"/>
+    <path d="M720 304 C989 338 1034 155 1148 163 S1295 208 1350 172"/>
+    <path d="M720 309 C989 345 1034 160 1148 171 S1295 219 1350 183"/>
+    <path d="M720 314 C989 352 1034 165 1148 179 S1295 230 1350 194"/>
+    </g>
+    <g fill="#eadfff"><use href="#spark" x="344" y="77"/><use href="#spark" x="982" y="109"/><use href="#spark" x="827" y="47" transform="translate(330 19) scale(.6)"/>
+    <circle cx="237" cy="46" r="2.1"/><circle cx="377" cy="103" r="1.8"/><circle cx="465" cy="45" r="1.3"/>
+    <circle cx="949" cy="51" r="2.1"/><circle cx="1012" cy="94" r="1.5"/><circle cx="879" cy="122" r="1.2"/></g>
+    <g transform="translate(498 43) scale(2.3)">
+      <path d="M1 6a2 2 0 0 1 1.8-2.9h8.8c1.8 0 3.4 1 4.2 2.6l9.4 19.5-4.4 9.3H17c-2 0-3.4-1.3-4.4-3.5Z" fill="url(#upper)"/>
+      <path d="M13.8 33.1c2.2.4 3.1-2.5 4-4.9L25.7 6c.7-1.9 2.3-3 4.3-3h7.2A1.9 1.9 0 0 1 39 5.6L26.5 32a4.5 4.5 0 0 1-4.4 2.7h-4.7c-1.7 0-2.8-.6-3.6-1.6Z" fill="url(#lower)"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text fill="#fff" x="600" y="123" font-size="102" font-weight="750" letter-spacing="-6">Vira</text>
+      <text x="640" y="173" text-anchor="middle" font-size="27" fill="#e7e4ff" letter-spacing=".3">Self-hosted issue tracking with a local AI agent</text>
+    </g>
+  </g>
+</svg>

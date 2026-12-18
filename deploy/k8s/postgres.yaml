@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: Service
+metadata: {name: postgres, namespace: vira}
+spec:
+  clusterIP: None
+  selector: {app: postgres}
+  ports: [{port: 5432, name: postgres}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres, namespace: vira}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - {name: run, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+        - {name: password, secret: {secretName: postgres-auth}}
+      containers:
+        - name: postgres
+          image: vira-postgres:0.3.0
+          imagePullPolicy: Never
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_DB, value: vira}
+            - {name: POSTGRES_PASSWORD_FILE, value: /run/secrets/postgres}
+            - {name: POSTGRES_INITDB_ARGS, value: "--auth-host=scram-sha-256"}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -h, "127.0.0.1", -U, postgres, -d, vira]}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            - {name: password, mountPath: /run/secrets, readOnly: true}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 25Gi}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: provision, namespace: vira}
+spec:
+  backoffLimit: 6
+  template:
+    metadata: {labels: {app: provision, database-client: "true"}}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: provision
+          image: vira:0.3.0
+          imagePullPolicy: Never
+          command: [node, --experimental-strip-types, server/provision.ts]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: VIRA_POSTGRES_ADMIN_FILE, value: /run/secrets/admin-url}
+            - {name: VIRA_BACKUP_PASSWORD_FILE, value: /run/secrets/backup}
+            - {name: VIRA_DB_PASSWORD_FILE, value: /run/secrets/application}
+          volumeMounts: [{name: provision, mountPath: /run/secrets, readOnly: true}]
+      volumes:
+        - name: provision
+          secret: {secretName: provision-auth}

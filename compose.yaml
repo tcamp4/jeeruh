@@ -1,0 +1,20 @@
+services:
+  vira:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${VIRA_BIND:-127.0.0.1}:${VIRA_PORT:-3000}:3000"
+    environment:
+      VIRA_SECURE_COOKIE: ${VIRA_SECURE_COOKIE:-false}
+      VIRA_AI_URL: ${VIRA_AI_URL:-}
+      VIRA_AI_MODEL: ${VIRA_AI_MODEL:-}
+      VIRA_AI_PRIVACY: ${VIRA_AI_PRIVACY:-redact}
+      VIRA_AI_KEY: ${VIRA_AI_KEY:-}
+    volumes:
+      - vira-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  vira-data:

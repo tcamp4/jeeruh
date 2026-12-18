@@ -1,0 +1,125 @@
+apiVersion: v1
+kind: Service
+metadata: {name: model, namespace: vira}
+spec:
+  selector: {app: model}
+  ports: [{name: http, port: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: model, namespace: vira}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: model}}
+  template:
+    metadata: {labels: {app: model}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: weights
+          persistentVolumeClaim: {claimName: weights}
+        - name: checksum
+          configMap: {name: model-digest}
+      initContainers:
+        - name: verify
+          image: vira-postgres:0.3.0
+          imagePullPolicy: Never
+          command: [sha256sum, -c, /approved/sha256sum]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: weights, mountPath: /weights, readOnly: true}
+            - {name: checksum, mountPath: /approved, readOnly: true}
+      containers:
+        - name: model
+          image: vira-model:0.3.0
+          imagePullPolicy: Never
+          args: [-m, /weights/model.gguf, --alias, vira-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
+          securityContext: *restricted
+          volumeMounts: [{name: weights, mountPath: /weights, readOnly: true}]
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 8
+          resources:
+            requests: {cpu: "1", memory: 1Gi}
+            limits: {memory: 8Gi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: vira, namespace: vira}
+spec:
+  selector: {app: vira}
+  ports: [{name: http, port: 3000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: vira, namespace: vira}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: vira}}
+  template:
+    metadata: {labels: {app: vira, database-client: "true"}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: vira
+          image: vira:0.3.0
+          imagePullPolicy: Never
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: VIRA_HARDENED, value: "true"}
+            - {name: VIRA_MANAGED_SCHEMA, value: "true"}
+            - {name: VIRA_AI_URL, value: "http://model:8080/v1"}
+            - {name: VIRA_AI_MODEL, value: vira-local}
+            - {name: VIRA_AI_ALLOWED_MODELS, value: vira-local}
+            - {name: VIRA_AI_PRIVACY, value: block}
+            - {name: VIRA_DATA_KEY_FILE, value: /run/secrets/data}
+            - {name: VIRA_AUDIT_KEY_FILE, value: /run/secrets/audit}
+            - {name: VIRA_SETUP_TOKEN_FILE, value: /run/secrets/setup}
+            - {name: DATABASE_URL_FILE, value: /run/secrets/database-url}
+          ports: [{containerPort: 3000}]
+          volumeMounts: [{name: runtime, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: runtime
+          secret: {secretName: vira-runtime}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: vira, namespace: vira}
+spec:
+  ingressClassName: internal
+  tls:
+    - hosts: [vira.hospital.test]
+      secretName: vira-tls
+  rules:
+    - host: vira.hospital.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: vira, port: {number: 3000}}

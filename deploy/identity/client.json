@@ -1,0 +1,26 @@
+{
+  "clientId": "vira",
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "redirectUris": ["https://vira.hospital.test/api/sso/callback"],
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "fullScopeAllowed": false,
+  "attributes": {"pkce.code.challenge.method": "S256"},
+  "defaultClientScopes": ["profile", "email", "acr"],
+  "protocolMappers": [{
+    "name": "vira-access-groups",
+    "protocol": "openid-connect",
+    "protocolMapper": "oidc-group-membership-mapper",
+    "config": {
+      "claim.name": "groups",
+      "full.path": "true",
+      "id.token.claim": "true",
+      "access.token.claim": "false",
+      "userinfo.token.claim": "false"
+    }
+  }]
+}

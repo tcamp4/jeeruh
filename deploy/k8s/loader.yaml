@@ -1,0 +1,26 @@
+# Temporary, no network. Remove after transferring the model from an admin workstation.
+apiVersion: v1
+kind: Pod
+metadata: {name: load-model, namespace: vira, labels: {app: loader}}
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 3600
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: load-model
+      image: vira-postgres:0.3.0
+      imagePullPolicy: Never
+      command: [sleep, "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+      volumeMounts: [{name: weights, mountPath: /weights}]
+  volumes:
+    - name: weights
+      persistentVolumeClaim: {claimName: weights}

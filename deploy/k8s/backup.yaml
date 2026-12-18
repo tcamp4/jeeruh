@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: backup, namespace: vira}
+spec:
+  schedule: "15 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata: {labels: {app: backup, database-client: "true"}}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            fsGroup: 999
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: vira-backup:0.3.0
+              imagePullPolicy: Never
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              env:
+                - {name: BACKUP_PATH, value: /backup}
+                - name: AGE_RECIPIENT
+                  valueFrom:
+                    configMapKeyRef: {name: backup-recipient, key: recipient}
+              volumeMounts:
+                - {name: auth, mountPath: /run/secrets, readOnly: true}
+                - {name: target, mountPath: /backup}
+          volumes:
+            - {name: auth, secret: {secretName: backup-auth}}
+            - {name: target, persistentVolumeClaim: {claimName: backups}}

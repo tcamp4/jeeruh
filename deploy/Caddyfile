@@ -1,0 +1,12 @@
+{
+  admin off
+  auto_https off
+  servers {
+    protocols h1 h2
+  }
+}
+:8443 {
+  tls /run/secrets/cert /run/secrets/cert-key
+  header Strict-Transport-Security "max-age=31536000"
+  reverse_proxy vira:3000
+}
