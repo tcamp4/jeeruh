@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import {
   active,
+  onBoard,
   blockers,
   byPriority,
   coverUrl,
@@ -29,14 +30,17 @@ import {
   kinds,
   priorities,
   shortDate,
-  statuses,
+  stages,
+  config,
 } from '../shared/model.ts'
 import type { Issue, Status } from '../shared/model.ts'
 import { Avatar, IssueKey, Labels, PriorityMark, StatusMark, useApp, useDismiss, useStored } from './ui.tsx'
-import { Banner } from './Shell.tsx'
+import { RankArea, RankedRow } from './RankedList.tsx'
+import { search as findIssues } from '../shared/search.ts'
+import { Banner, BoardMode } from './Shell.tsx'
 
 const views = [
-  ['Board', Columns3],
+  ['Columns', Columns3],
   ['List', List],
   ['Calendar', CalendarDays],
 ] as const
@@ -51,8 +55,28 @@ const displayDefaults = {
 }
 type Display = typeof displayDefaults
 type Drop = { status: Status; before: string | null }
-type Filters = { person: string; priority: string; kind: string; label: string; blocked: boolean }
-const noFilters: Filters = { person: '', priority: '', kind: '', label: '', blocked: false }
+type Filters = {
+  saved: string
+  version: string
+  component: string
+  epic: string
+  person: string
+  priority: string
+  kind: string
+  label: string
+  blocked: boolean
+}
+const noFilters: Filters = {
+  saved: '',
+  version: '',
+  component: '',
+  epic: '',
+  person: '',
+  priority: '',
+  kind: '',
+  label: '',
+  blocked: false,
+}
 
 function IssueCard({
   issue,
@@ -116,9 +140,10 @@ function IssueCard({
             {issue.comments.length}
           </span>
         )}
-        {issue.cover && (
+        {(issue.cover || !!issue.files?.length) && (
           <span title="Attachments">
-            <Paperclip />1
+            <Paperclip />
+            {Number(!!issue.cover) + (issue.files?.length ?? 0)}
           </span>
         )}
         {waiting.length > 0 && (
@@ -157,11 +182,15 @@ function Column({
   setDrop: (d: Drop | null) => void
   sorted: boolean
 }) {
-  const { open, act, notify, project, data } = useApp()
+  const { open, act, notify, project, data, kanban } = useApp()
   const [menu, setMenu] = useState(false)
   const ref = useDismiss(() => setMenu(false))
+  const limit = config(project).columns.find((c) => c.name === status)?.limit
+  const total = limit
+    ? data.issues.filter((i) => i.status === status && onBoard(project, i, kanban)).length
+    : issues.length
   const create = () => {
-    open({ type: 'create', status })
+    open({ type: 'create', status, backlog: kanban })
     setMenu(false)
   }
   function end() {
@@ -187,7 +216,7 @@ function Column({
       onDrop={(e) => {
         e.preventDefault()
         if (dragging && drop && !(sorted && issues.some((i) => i.id === dragging))) {
-          void act({ type: 'move', id: dragging, status, before: drop.before })
+          void act({ type: 'move', id: dragging, status, before: drop.before, kanban })
         }
         end()
       }}
@@ -195,7 +224,12 @@ function Column({
       <div className="column-head">
         <StatusMark status={status} />
         <h2>{status}</h2>
-        <span className="count">{issues.length}</span>
+        <span
+          title={limit ? 'Visible issues before filters / WIP limit' : undefined}
+          className={'count' + (limit && total > limit ? ' over-limit' : '')}
+        >
+          {limit ? total + ' / ' + limit : issues.length}
+        </span>
         <div ref={ref} className="anchor">
           <button
             disabled={project.role === 'viewer'}
@@ -281,7 +315,7 @@ export function IssueList({
   return (
     <div className="issue-list">
       {issues.map((i) => (
-        <div className="list-item" key={i.id}>
+        <RankedRow issue={i} key={i.id}>
           <button className="issue-row" onClick={() => open({ type: 'issue', id: i.id })}>
             <PriorityMark priority={i.priority} />
             <StatusMark status={i.status} />
@@ -292,28 +326,52 @@ export function IssueList({
             <span className="points">{i.points}</span>
             <Avatar person={data.members.find((m) => m.id === i.assignee)} />
           </button>
-          {project.role !== 'viewer' && backlog !== undefined && (
-            <button
-              className="button small"
-              onClick={() =>
+          {project.role !== 'viewer' && backlog !== undefined && project.sprints.some((s) => s.planned) ? (
+            <select
+              className="plan-move"
+              aria-label={'Move ' + i.id + ' to sprint'}
+              value={i.sprint ?? ''}
+              onChange={(e) =>
                 void act(
-                  { type: 'update', id: i.id, fields: { sprint: backlog ? active(project).id : null } },
-                  backlog ? 'Added to sprint' : 'Moved to backlog',
+                  { type: 'update', id: i.id, fields: { sprint: e.target.value || null } },
+                  'Sprint updated',
                 )
               }
             >
-              <ArrowUpRight size={14} />
-              {backlog ? 'To sprint' : 'To backlog'}
-            </button>
+              <option value="">Backlog</option>
+              {project.sprints
+                .filter((s) => !s.closed)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </select>
+          ) : (
+            project.role !== 'viewer' &&
+            backlog !== undefined && (
+              <button
+                className="button small"
+                onClick={() =>
+                  void act(
+                    { type: 'update', id: i.id, fields: { sprint: backlog ? active(project).id : null } },
+                    backlog ? 'Added to sprint' : 'Moved to backlog',
+                  )
+                }
+              >
+                <ArrowUpRight size={14} />
+                {backlog ? 'To sprint' : 'To backlog'}
+              </button>
+            )
           )}
-        </div>
+        </RankedRow>
       ))}
     </div>
   )
 }
 
 function Calendar({ issues }: { issues: Issue[] }) {
-  const { project, open } = useApp()
+  const { project, open, kanban } = useApp()
   const [cursor, setCursor] = useState(new Date(active(project).start))
   const month = cursor.getUTCMonth()
   const first = new Date(Date.UTC(cursor.getUTCFullYear(), month, 1))
@@ -344,7 +402,7 @@ function Calendar({ issues }: { issues: Issue[] }) {
             >
               <button
                 className="cal-day"
-                onClick={() => open({ type: 'create', due: day })}
+                onClick={() => open({ type: 'create', due: day, backlog: kanban })}
                 title="Create issue for this date"
               >
                 {Number(day.slice(-2))}
@@ -376,8 +434,8 @@ function Calendar({ issues }: { issues: Issue[] }) {
 }
 
 export function Board() {
-  const { data, project, open } = useApp()
-  const [view, setView] = useState<View>('Board')
+  const { data, project, open, kanban } = useApp()
+  const [view, setView] = useState<View>('Columns')
   const [menu, setMenu] = useState('')
   const [filters, setFilters] = useState(noFilters)
   const [query, setQuery] = useState('')
@@ -389,14 +447,35 @@ export function Board() {
   const ref = useDismiss(() => setMenu(''))
   const search = useRef<HTMLInputElement>(null)
   const toggleMenu = (name: string) => setMenu(menu === name ? '' : name)
-  const sprint = data.issues.filter((i) => i.sprint === active(project).id)
+  const sprint = data.issues.filter((i) => onBoard(project, i, kanban))
+  const epics = data.issues.filter((i) => i.project === project.key && i.kind === 'Epic')
+  const byId = new Map(data.issues.map((i) => [i.id, i]))
+  const presets = (data.filters ?? []).filter((f) => !f.project || f.project === project.key)
+  const saved = presets.find((f) => JSON.stringify([f.project, f.owner, f.name]) === filters.saved)
+  let ids: Set<string> | undefined
+  let invalid = false
+  if (saved)
+    try {
+      ids = new Set(findIssues(data, saved.query).map((i) => i.id))
+    } catch {
+      invalid = true
+    }
+
   const labels = [...new Set(sprint.flatMap((i) => i.labels))]
   const members = data.members
   const people = members.slice(0, members.length > 5 ? 4 : 5)
   const issues = sprint.filter(
     (i) =>
       (!display['Hide done'] || i.status !== 'Done') &&
-      [i.id, i.title, i.description, ...i.labels]
+      (!ids || ids.has(i.id)) &&
+      !invalid &&
+      (!filters.version || i.version === filters.version) &&
+      (!filters.component || i.component === filters.component) &&
+      (!filters.epic ||
+        i.id === filters.epic ||
+        i.parent === filters.epic ||
+        byId.get(i.parent ?? '')?.parent === filters.epic) &&
+      [i.id, i.title, i.sourceKey, i.component, i.version, i.description, ...i.labels]
         .join(' ')
         .toLowerCase()
         .includes(query.toLowerCase().trim()) &&
@@ -420,7 +499,22 @@ export function Board() {
   }
   return (
     <div className="page board-page">
-      <Banner />
+      {kanban ? (
+        <div className="sprint-header">
+          <div className="sprint-info">
+            <div className="sprint-title">
+              <h2>Continuous flow</h2>
+              <span className="count">{sprint.length}</span>
+            </div>
+            <p className="hint">Active sprint and backlog · New work starts in the backlog</p>
+          </div>
+          <div className="sprint-buttons">
+            <BoardMode />
+          </div>
+        </div>
+      ) : (
+        <Banner />
+      )}
       <div className="toolbar">
         <div className="view-tabs">
           {views.map(([name, Icon]) => (
@@ -552,18 +646,51 @@ export function Board() {
                     ['priority', 'Priority', priorities],
                     ['kind', 'Type', kinds],
                     ['label', 'Label', labels],
+                    ['version', 'Fix version', (project.versions ?? []).map((v) => v.name)],
+                    ['component', 'Component', config(project).components],
                   ] as const
-                ).map(([key, text, values]) => (
-                  <label key={key}>
-                    {text}
-                    <select value={filters[key]} onChange={(e) => filter(key, e.target.value)}>
+                )
+                  .filter(([key, , values]) => !['version', 'component'].includes(key) || values.length)
+                  .map(([key, text, values]) => (
+                    <label key={key}>
+                      {text}
+                      <select value={filters[key]} onChange={(e) => filter(key, e.target.value)}>
+                        <option value="">All</option>
+                        {values.map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                {!!epics.length && (
+                  <label>
+                    Epic
+                    <select value={filters.epic} onChange={(e) => filter('epic', e.target.value)}>
                       <option value="">All</option>
-                      {values.map((v) => (
-                        <option key={v}>{v}</option>
+                      {epics.map((i) => (
+                        <option key={i.id} value={i.id}>
+                          {i.id} · {i.title}
+                        </option>
                       ))}
                     </select>
                   </label>
-                ))}
+                )}
+                {!!presets.length && (
+                  <label>
+                    Saved filter
+                    <select value={filters.saved} onChange={(e) => filter('saved', e.target.value)}>
+                      <option value="">All</option>
+                      {presets.map((f) => (
+                        <option
+                          key={JSON.stringify([f.project, f.owner, f.name])}
+                          value={JSON.stringify([f.project, f.owner, f.name])}
+                        >
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="check">
                   <input
                     type="checkbox"
@@ -625,16 +752,18 @@ export function Board() {
         <div className="active-filters">
           <Filter size={14} />
           Showing {issues.length} of {sprint.length}
+          {saved && ' · ' + saved.name}
+          {invalid && ' · Check saved query'}
           {filters.person && ' · ' + (members.find((m) => m.id === filters.person)?.name ?? 'Unassigned')}
           <button className="link" onClick={clear}>
             Clear all <X size={14} />
           </button>
         </div>
       )}
-      {view === 'Board' ? (
-        <div className="board-scroll">
+      {view === 'Columns' ? (
+        <div className={'board-scroll' + (stages(project).length > 4 ? ' expanded-board' : '')}>
           <div className={'board' + (display.Compact ? ' compact' : '')}>
-            {statuses
+            {stages(project)
               .filter((s) => s !== 'Done' || !display['Hide done'])
               .map((status) => (
                 <Column
@@ -652,7 +781,9 @@ export function Board() {
           </div>
         </div>
       ) : view === 'List' ? (
-        <IssueList issues={issues} />
+        <RankArea issues={issues} manual={() => setSort('Manual')}>
+          <IssueList issues={issues} />
+        </RankArea>
       ) : (
         <Calendar issues={issues} />
       )}

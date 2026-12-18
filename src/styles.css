@@ -149,8 +149,7 @@ button.icon:hover,
   background: linear-gradient(#6b47f0, #5230db);
   box-shadow: 0 3px 8px #5036c42b;
 }
-.button:active:not(:disabled),
-.glass:active {
+.button:active:not(:disabled) {
   transform: translateY(1px);
 }
 .button.small {
@@ -296,6 +295,9 @@ button.icon:hover,
   color: #898b99;
 }
 .sidebar nav {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
   padding-top: 12px;
 }
 .nav-item {
@@ -445,8 +447,9 @@ kbd {
   height: 17px;
 }
 .side-footer {
+  flex-shrink: 0;
   margin-top: auto;
-  padding-top: 28px;
+  padding-top: 8px;
 }
 .profile {
   border-top: 1px solid var(--border);
@@ -570,134 +573,125 @@ kbd {
   scrollbar-width: thin;
   scrollbar-color: #dedfeb transparent;
 }
-.banner {
+
+.sprint-header {
   position: relative;
-  border-radius: 15px;
-  background:
-    linear-gradient(90deg, #140e38aa 0%, #22184a50 27%, transparent 53%),
-    url(/art/lookout.webp) center 61% / cover #342765;
-  color: #fff;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 18px;
-  padding: 22px 26px 22px 30px;
-  min-height: clamp(150px, 11.35vw, 195px);
+  gap: 16px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0 20px;
 }
 .sprint-info {
   position: relative;
   min-width: 0;
 }
 .sprint-title,
+.sprint-title > button,
 .sprint-dates,
 .progress-line,
-.sprint-buttons {
+.sprint-buttons,
+.sprint-meta,
+.active-pill {
   display: flex;
   align-items: center;
 }
 .sprint-title {
-  gap: 14px;
+  gap: 12px;
 }
 .sprint-title > button {
   min-width: 0;
   font:
-    760 31px/1.24 Manrope,
+    750 28px/1.2 Manrope,
     sans-serif;
-  letter-spacing: -1.1px;
-  gap: 9px;
+  letter-spacing: -1px;
+  gap: 8px;
 }
 .sprint-title > button span {
-  max-width: 40vw;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  max-width: 42vw;
   white-space: nowrap;
-}
-.sprint-title > button:hover {
-  color: #ebe5ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sprint-title > button svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 2.2;
+  width: 19px;
+  height: 19px;
+  color: #73758a;
+  flex-shrink: 0;
+}
+.sprint-title > button:hover {
+  color: var(--purple);
 }
 .active-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 11.5px;
-  font-weight: 550;
-  background: #f2eeff24;
-  border: 1px solid #ffffff29;
-  border-radius: 99px;
-  padding: 3px 9px;
-  letter-spacing: 0.05px;
+  line-height: 20px;
+  font-weight: 620;
+  gap: 6px;
+  background: #e4f8f0;
+  color: #107350;
+  border-radius: 20px;
+  padding: 1px 9px;
 }
 .active-pill i {
   border-radius: 50%;
-  height: 6px;
+  background: #12ae7f;
   width: 6px;
-  background: #69edb8;
+  height: 6px;
+}
+.sprint-meta {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  row-gap: 9px;
+  font-size: 13px;
+  font-weight: 470;
+  color: #686d82;
 }
 .sprint-dates {
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 480;
-  color: #f6f3ffeb;
-  margin-top: 8px;
-  letter-spacing: 0.04px;
+  gap: 7px;
+}
+.sprint-dates svg {
+  color: #808699;
 }
 .sprint-dates i {
-  height: 13px;
-  width: 1px;
-  background: #ffffff55;
-  margin: 0 4px;
+  width: 3px;
+  height: 3px;
+  background: #aeafc0;
+  border-radius: 50%;
+  margin: 0 2px;
 }
 .progress-line {
-  font-size: 12.5px;
-  font-weight: 500;
-  gap: 12px;
-  margin-top: 19px;
-  color: #f7f5ff;
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid #e2e3ec;
+  gap: 9px;
 }
 .progress-track {
   height: 6px;
-  width: 158px;
+  width: 104px;
+  background: #eeeafa;
+  border-radius: 6px;
   overflow: hidden;
-  border-radius: 20px;
-  background: #ffffff40;
 }
 .progress-track span {
   display: block;
-  background: #fff;
   height: 100%;
-  border-radius: inherit;
-  transition: width 0.4s;
+  background: var(--purple);
+  border-radius: 6px;
+  transition: width 0.3s;
 }
 .sprint-buttons {
   gap: 9px;
-  align-self: flex-end;
 }
-.glass {
-  background: #21153d4a;
-  backdrop-filter: blur(15px);
-  border: 1px solid #ffffff61;
-  box-shadow:
-    0 1px 3px #1f113719,
-    inset 0 1px #ffffff14;
-  height: 34px;
-  border-radius: 8px;
-  padding: 0 12px;
-  white-space: nowrap;
-  color: #fff;
-  font-weight: 580;
-  font-size: 13px;
+.sprint-buttons .button {
+  min-height: 34px;
 }
-.glass.more {
+.sprint-buttons .button.more {
   padding: 0;
   width: 34px;
 }
-.glass:hover {
-  background: #20163590;
+.sprint-buttons .spark {
+  color: var(--purple);
 }
 .toolbar {
   height: 70px;
@@ -819,7 +813,7 @@ kbd {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--gap);
-  min-height: calc(100dvh - var(--top) - 260px);
+  min-height: calc(100dvh - var(--top) - 202px);
 }
 .column {
   border-radius: 14px;
@@ -1211,7 +1205,7 @@ kbd {
   .card-bottom > span:not(.avatar) {
     font-size: 11.5px;
   }
-  .sprint-buttons .glass.more {
+  .sprint-buttons .button.more {
     display: none;
   }
   .top-actions {
@@ -1347,49 +1341,46 @@ kbd {
   .page {
     padding-top: 3px;
   }
-  .banner {
-    padding: 17px 18px;
-    min-height: 142px;
-    background-position:
-      center,
-      62% 60%;
-    border-radius: 13px;
+
+  .sprint-header {
+    padding: 10px 0 14px;
+    align-items: flex-start;
   }
   .sprint-title > button {
-    font-size: 25px;
+    font-size: 23px;
+    gap: 5px;
   }
   .sprint-title {
-    gap: 8px;
+    gap: 7px;
+    padding-right: 110px;
   }
-  .sprint-title > button svg {
-    width: 16px;
+  .sprint-title > button span {
+    max-width: 40vw;
   }
   .sprint-buttons {
     position: absolute;
-    right: 14px;
-    bottom: 15px;
+    right: 0;
+    top: 9px;
   }
-  .sprint-dates {
+  .sprint-buttons .button {
+    font-size: 12px;
+    min-height: 30px;
+    padding: 0 9px;
+  }
+  .sprint-info {
+    width: 100%;
+  }
+  .sprint-dates,
+  .progress-line {
     font-size: 12px;
     gap: 5px;
-  }
-  .sprint-dates i {
-    margin-inline: 3px;
   }
   .progress-line {
-    font-size: 11.5px;
-    gap: 8px;
-    margin-top: 20px;
+    margin-left: 10px;
+    padding-left: 10px;
   }
   .progress-track {
-    width: 84px;
-    height: 5px;
-  }
-  .glass {
-    height: 30px;
-    font-size: 12px;
-    gap: 5px;
-    padding-inline: 9px;
+    width: 62px;
   }
   .topbar {
     gap: 6px;
@@ -1468,8 +1459,15 @@ kbd {
     width: 15px;
     height: 15px;
   }
+  .progress-line {
+    flex-basis: 100%;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    gap: 9px;
+  }
   .progress-track {
-    width: 68px;
+    width: 95px;
   }
   .sprint-info {
     max-width: 100%;
@@ -1478,15 +1476,6 @@ kbd {
 @media (max-width: 380px) {
   .view-tabs button svg {
     display: none;
-  }
-  .progress-track {
-    width: 40px;
-  }
-  .sprint-buttons {
-    right: 8px;
-  }
-  .glass {
-    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

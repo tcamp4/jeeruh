@@ -7,7 +7,15 @@ export function newProject(key: string, name: string, icon: ProjectIcon, number 
     name,
     icon,
     sequence: 0,
-    sprints: [{ id: key + '-' + number, name: 'Sprint ' + number, start: isoDay(), end: isoDay(13) }],
+    sprints: [
+      {
+        id: key + '-' + number,
+        name: 'Sprint ' + number,
+        started: Date.now(),
+        start: isoDay(),
+        end: isoDay(13),
+      },
+    ],
   }
 }
 
@@ -410,6 +418,21 @@ export function demoWorkspace(): Workspace {
     ['Frontend'],
     'Unify default size and stroke width.',
   )
+  // Fictional status changes for the sample workspace only.
+  for (const p of [orbit, nova, design]) {
+    const sprint = active(p)
+    sprint.started = Date.parse(sprint.start)
+    const span = now - sprint.started
+    const rows = issues.filter((i) => i.sprint === sprint.id)
+    for (const [index, i] of rows.entries()) {
+      const start = { sprint: i.sprint, time: sprint.started, status: 'To do', points: i.points }
+      i.trail = [start]
+      if (i.status !== 'To do') {
+        const fraction = (((index * 7) % rows.length) + 1) / (rows.length + 1)
+        i.trail.push({ ...start, status: i.status, time: start.time + Math.floor(span * fraction) })
+      }
+    }
+  }
   return {
     name: 'Acme Studio',
     projects: [orbit, nova, design],

@@ -2,9 +2,9 @@ import type { JSONContent } from '@tiptap/core'
 
 export const statuses = ['To do', 'In progress', 'In review', 'Done'] as const
 export const priorities = ['Urgent', 'High', 'Medium', 'Low'] as const
-export const kinds = ['Task', 'Story', 'Bug', 'Feature'] as const
+export const kinds = ['Task', 'Story', 'Bug', 'Feature', 'Epic'] as const
 export const icons = ['orbit', 'layers', 'box', 'zap', 'globe', 'code'] as const
-export type Status = (typeof statuses)[number]
+export type Status = string
 export type Priority = (typeof priorities)[number]
 export type Kind = (typeof kinds)[number]
 export type ProjectIcon = (typeof icons)[number]
@@ -27,13 +27,73 @@ export interface Sprint {
   start: string
   end: string
   closed?: number
+  goal?: string
+  planned?: boolean
+  started?: number
 }
 
-export type SprintDetails = Pick<Sprint, 'name' | 'start' | 'end'>
+export type SprintDetails = Pick<Sprint, 'name' | 'start' | 'end' | 'goal'>
 export const roles = ['none', 'viewer', 'editor'] as const
 export type Role = (typeof roles)[number]
 export type Access = { defaultRole: Role; grants: Record<string, Role> }
+export interface CustomField {
+  id: string
+  name: string
+  type: 'Text' | 'Number' | 'Date' | 'Select'
+  required: boolean
+  options: string[]
+}
+export interface Rule {
+  name: string
+  enabled: boolean
+  event: 'Created' | 'Transition'
+  to: string
+  kind: Kind | ''
+  action: 'Add label' | 'Set priority' | 'Due in days' | 'Assign to'
+  value: string
+}
+export interface Configuration {
+  board?: 'Sprint' | 'Kanban'
+  columns: { name: string; limit: number }[]
+  sequential: boolean
+  checkDone: boolean
+  fields: CustomField[]
+  components: string[]
+  rules: Rule[]
+}
+export interface Release {
+  name: string
+  date: string | null
+  notes: string
+  released?: number
+}
+export interface SavedFilter {
+  owner: string
+  name: string
+  query: string
+  project?: string
+}
+export function config(p: Project): Configuration {
+  return (
+    p.config ?? {
+      columns: statuses.map((name) => ({ name, limit: 0 })),
+      sequential: false,
+      checkDone: false,
+      fields: [],
+      components: [],
+      rules: [],
+    }
+  )
+}
+export function stages(p: Project) {
+  return config(p).columns.map((c) => c.name)
+}
+export function isClosed(p: Project, sprint: string | null) {
+  return !!sprint && !p.sprints.some((s) => s.id === sprint && !s.closed)
+}
 export interface Project {
+  config?: Configuration
+  versions?: Release[]
   key: string
   name: string
   icon: ProjectIcon
@@ -65,6 +125,9 @@ export interface Comment {
 }
 
 export interface IssueFields {
+  component?: string
+  version?: string
+  custom?: Record<string, string>
   restrictedTo?: string[]
   title: string
   description: string
@@ -85,6 +148,9 @@ export interface IssueFields {
 }
 
 export interface Issue extends IssueFields {
+  files?: { id: string; name: string; size: number; author: string; time: number }[]
+  sourceKey?: string
+  trail?: { time: number; sprint: string | null; status: string; points: number }[]
   id: string
   project: string
   author: string
@@ -116,6 +182,7 @@ export interface Workspace {
   projects: Project[]
   issues: Issue[]
   activity: Activity[]
+  filters?: SavedFilter[]
 }
 
 export interface Snapshot extends Workspace {
@@ -140,12 +207,31 @@ export type Proposal =
   | { type: 'create'; project: string; fields: IssueFields }
   | { type: 'update'; id: string; fields: Partial<IssueFields> }
 
+export interface ImportRow {
+  key: string
+  parentKey?: string
+  fields: IssueFields
+}
 export type Action =
+  | { type: 'configure'; project: string; config: Configuration }
+  | {
+      type: 'version'
+      project: string
+      name: string
+      date: string | null
+      notes: string
+      released: boolean
+      create: boolean
+    }
+  | { type: 'filter'; name: string; query: string; project?: string; remove?: boolean }
+  | { type: 'import'; project: string; rows: ImportRow[] }
+  | { type: 'plan'; project: string; details: SprintDetails; planId?: string; remove?: boolean }
   | Proposal
   | { type: 'access'; project: string; access: Access }
   | { type: 'batch'; changes: Proposal[] }
   | { type: 'delete'; id: string }
-  | { type: 'move'; id: string; status: Status; before: string | null }
+  | { type: 'rank'; id: string; anchor: string | null; after: boolean; sprint?: string | null }
+  | { type: 'move'; id: string; status: Status; before: string | null; kanban?: boolean }
   | { type: 'comment'; id: string; text: string; doc?: JSONContent }
   | { type: 'editComment'; id: string; index: number; text: string; doc?: JSONContent }
   | { type: 'removeComment'; id: string; index: number }
@@ -154,7 +240,14 @@ export type Action =
   | { type: 'removeWork'; id: string; entry: string }
   | { type: 'project'; key: string; name: string; icon: ProjectIcon }
   | { type: 'renameProject'; project: string; name: string; icon: ProjectIcon }
-  | { type: 'sprint'; project: string; details: SprintDetails; finish: boolean }
+  | {
+      type: 'sprint'
+      project: string
+      details: SprintDetails
+      finish: boolean
+      next?: string
+      carryToBacklog?: boolean
+    }
   | { type: 'rename'; name: string }
 
 export interface AgentReply {
@@ -165,6 +258,13 @@ export interface AgentReply {
 
 export function active(project: Project) {
   return project.sprints[0]
+}
+
+export function onBoard(project: Project, issue: Issue, kanban: boolean) {
+  return (
+    issue.project === project.key &&
+    (issue.sprint === active(project).id || (kanban && issue.sprint === null))
+  )
 }
 
 export function issueDefaults(sprint: string | null, status: Status = 'To do'): IssueFields {

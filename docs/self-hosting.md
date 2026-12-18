@@ -32,15 +32,19 @@ vira.example.com {
 }
 ```
 
-Replace the domain with one pointing to that server. Set `VIRA_SECURE_COOKIE=true`, recreate Vira and access it through the HTTPS domain. Generate invite links from the address your team can reach. If your proxy runs in another container, use a common private network and proxy to `vira:3000`. Allow uploads of up to 4 MiB and a model response time of at least 60 seconds. The built-in request limits use the direct peer address, so a proxy can share one limit across clients.
+Replace the domain with one pointing to that server. Set `VIRA_SECURE_COOKIE=true`, recreate Vira and access it through the HTTPS domain. Generate invite links from the address your team can reach. If your proxy runs in another container, use a common private network and proxy to `vira:3000`. Allow 4 MiB plus 8 KiB of multipart overhead per file request and a model response time of at least 60 seconds. The built-in request limits use the direct peer address, so a proxy can share one limit across clients.
 
 ## Accounts and data
 
 The first local account owns the workspace. Standard projects grant members editor access by default. Owners set a project default and per-member overrides in **Settings → Project access**. Viewers can read, editors can also create, update and comment. Only owners manage projects, sprints, membership, deletion, access, exports and audit history. Owners can restrict an issue to selected project members. Owners always retain access. Issue permissions apply to comments and attachments. Removing a member ends their sessions and clears their assignments. Their comments remain. Revoke active invitations separately. Each invitation works once for 48 hours. Vira sends no email.
 
-Local passwords use scrypt with random salts. Vira stores digests of session and invitation tokens. Standard sessions expire after 14 days or one hour of inactivity. One JPEG, PNG or WebP preview up to 4 MiB can be attached per saved issue. The most recent 600 activity entries drive the inbox. Calendar days use UTC. Archive audit exports independently. The standard install stores its automatically generated audit key in the database, which provides limited assurance against database administrators.
+Local passwords use scrypt with random salts. Vira stores digests of session and invitation tokens. Standard sessions expire after 14 days or one hour of inactivity. The most recent 600 activity entries drive the inbox. Calendar days use UTC. Archive audit exports independently. The standard install stores its automatically generated audit key in the database, which provides limited assurance against database administrators.
 
-The server reads a versioned workspace document, scopes each response to the caller and serializes writes. A full refresh includes all issues the user can see, excluding image bytes. Clients poll every 12 seconds while visible. Reopen stale forms after an HTTP 409. Use a local filesystem with SQLite locking and one application process. PostgreSQL uses the same document model. Large installations should benchmark contention, memory, audit growth and recovery.
+Each issue can have a JPEG, PNG or WebP cover and up to ten supporting files. Each file may be up to 4 MiB. Supporting files can be PDF, JPEG, PNG, WebP or UTF-8 TXT and LOG. Vira checks the file extension and content format. It has no built-in malware scanner. Review the file policy with your team, plan storage for uploads and test your scanning process before accepting untrusted files.
+
+Owners can [import and export CSV](jira.md#mapping-and-omissions). Protect these plaintext copies separately. Shared filters expose the query text to project members. Results always use the viewer's access. Private filters belong to the creator.
+
+The server reads a versioned workspace document, scopes each response to the caller and serializes writes. A full refresh includes all issues the user can see, excluding attachment bytes. Clients poll every 12 seconds while visible. Reopen stale forms after an HTTP 409. Use a local filesystem with SQLite locking and one application process. PostgreSQL uses the same document model. Large installations should benchmark contention, memory, audit growth and recovery.
 
 Native Node can use `DATABASE_URL_FILE` with a PostgreSQL connection URL. A new encrypted installation can set `VIRA_DATA_KEY_FILE` and `VIRA_AUDIT_KEY_FILE` to separate files containing 64 random hexadecimal characters each. `VIRA_REQUIRE_MFA=true` requires a data key for local accounts. Enabling encryption on an existing plaintext database requires a separate migration. The server refuses mismatched keys. See [hospital deployment](hospital.md) for a complete working configuration.
 
@@ -56,7 +60,7 @@ With a configured endpoint, open-ended requests can send the following data.
 - The project and sprint names, user ID, member IDs and numbered aliases
 - Up to 40 accessible issues from this project's active sprint and backlog, with issue IDs, titles, up to 240 description characters, labels, priority, type, status, points, assignee IDs and visible blocker IDs
 
-Vira excludes image files, comment bodies, member names and checklists from automatic model context. Users can type identifying information into any free-text field. The identifier detector can miss sensitive text. Review the model server, retention policy and prompts before use. Built-in sprint brief, dependency, workload and triage shortcuts run inside Vira. In isolated mode Vira uses the local llama.cpp endpoint with a JSON schema.
+Vira excludes attachments, comment bodies, member names and checklists from automatic model context. Users can type identifying information into any free-text field. The identifier detector can miss sensitive text. Review the model server, retention policy and prompts before use. Built-in sprint brief, dependency, workload and triage shortcuts run inside Vira. In isolated mode Vira uses the local llama.cpp endpoint with a JSON schema.
 
 The built-in backlog triage command uses project-local examples even when a model is configured. Vira ranks up to three matching sprint issues by cosine similarity, suggests the nearest label set and requires a weighted majority for owner suggestions. It can abstain. Review skill fit and capacity before applying changes.
 
@@ -86,7 +90,7 @@ docker compose -p vira-restored run --rm -T --no-deps vira tar -xzf - --no-same-
 docker compose -p vira-restored up -d
 ```
 
-The node user in the container needs write access to the restored files. Check ownership if your host changes numeric IDs while copying. Verify sign-in, issues and images on the restored service before switching traffic. Keep the old volume through verification.
+The node user in the container needs write access to the restored files. Check ownership if your host changes numeric IDs while copying. Verify sign-in, issues and attachments on the restored service before switching traffic. Keep the old volume through verification.
 
 ## Upgrades
 

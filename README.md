@@ -5,13 +5,14 @@
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
   <a href="#inside-vira">Product tour</a> &nbsp;·&nbsp;
+  <a href="#moving-from-jira">Moving from Jira</a> &nbsp;·&nbsp;
   <a href="#ask-vira">Local AI</a> &nbsp;·&nbsp;
   <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a> &nbsp;·&nbsp;
   <a href="LICENSE">MIT license</a>
 </p>
 
-[![Vira sprint board showing an active sprint, a four-column workflow and an illustrated sunset over a mountain lake](docs/board.webp)](docs/board.webp)
+[![Vira board showing an active sprint, its completion count and a four-column workflow](docs/board.webp)](docs/board.webp)
 
 **Vira** is an open-source alternative to Jira for teams that want to run their own issue tracker and AI. Plan a sprint, trace a blocker through the backlog, or see how the plan changes when someone is out. Vira can suggest edits. You decide which ones reach the board.
 
@@ -29,7 +30,7 @@ Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspac
 
 On first launch, Docker builds Vira, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
 
-1. Open **Settings → Edit project** and name your first project.
+1. Open **Project setup → Edit project** and name your first project.
 2. Choose **Create issue → Templates → Bug report**, write the steps, and save.
 3. Open **Ask Vira** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
 
@@ -59,6 +60,14 @@ If port 3000 is busy, set `VIRA_PORT=3100` in a local `.env` file before startin
 
 ## Inside Vira
 
+### One board, two ways to plan
+
+Open **Board** and pick **Sprint** for the active sprint or **Kanban** to include unscheduled backlog work. The switch keeps your filters and layout in place. Issues keep their rank, status and sprint assignment. Owners set the team default under **Project setup → Workflow**.
+
+Choose **Columns**, **List** or **Calendar** in either mode. Drag a List row to reorder it, or drop it on a status to move it through the workflow. On a phone, drag the grip. With a keyboard, focus the grip and press <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>↓</kbd>. Everyone using manual order sees the change.
+
+[![List view with draggable issues and a drop target for each status](docs/screenshots/list.webp)](docs/screenshots/list.webp)
+
 ### Write an issue people can act on
 
 Go from a rough note to a reproducible bug report. The editor puts the description and planning fields side by side. Pick a template for a bug, story, feature or task, then use headings, lists, checkboxes, quotes, links, inline code, code blocks and tables. **Create another** keeps you in the flow during backlog entry.
@@ -68,18 +77,26 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 | Workflow | What you can do |
 | --- | --- |
 | **Organize** | Create projects with custom issue keys. Set type, priority, status, sprint, assignee, due date, story points, time estimate and labels. Clone an issue as an owner. |
-| **Break work down** | Turn a parent issue into independently tracked subtasks, add checklists, link related and duplicate issues, and see what blocks what. Vira rejects dependency cycles. |
-| **Collaborate** | Watch an issue, mention teammates, edit comments, attach a PNG, JPEG or WebP preview, follow updates in Inbox and share a direct issue link. |
+| **Break work down** | Group stories, bugs and tasks under an epic. Add subtasks and checklists, link duplicates and trace dependencies. Vira checks for cycles. |
+| **Collaborate** | Watch issues, mention teammates, edit comments and follow updates in Inbox. Attach a cover image and up to ten files per issue, each up to 4 MiB. |
 | **Track effort** | Log time with notes, compare actual work with the original estimate and see who changed key fields in History. |
-| **Plan a sprint** | Move work between backlog and sprint, drag cards across four stages, set sprint dates, carry unfinished work forward and revisit closed sprints. |
-| **Find work** | Search across accessible projects, open My issues, filter by person, priority, type, label or blockers, and sort by due date, priority or last update. |
+| **Plan a sprint** | Set dates and goals. Drag work between the backlog and future sprints. Send unfinished issues to the next sprint or return them to the backlog. |
+| **Set up a workflow** | Configure 2–10 columns, work-in-progress warnings, transition rules, completion checks, components and up to 30 custom fields. |
+| **Automate routine work** | On creation or a status change, use local rules to assign an owner, set priority, add a label or schedule a due date. |
+| **Find and edit work** | Search across projects with a subset of JQL. Save personal filters, share team filters as an owner and preview changes to up to 100 issues at once. |
+| **Ship a version** | Check scope, remaining work and blockers. Record release notes, mark a version released or reopen it. |
+| **Review delivery** | Check sprint burndown and velocity, open issues by status, compare time estimates and run saved filters from Reports. |
 | **Control access** | Set default and per-member project roles, restrict individual issues and review signed audit events. Subtasks respect their parent’s visibility. |
 
-### See the sprint from every angle
+### See how work is going
 
 | Review an AI proposal | Test a capacity change |
 | :---: | :---: |
 | [![Vira proposing two assignments with an explicit approval button](docs/screenshots/agent.webp)](docs/screenshots/agent.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
+| **Set workflow rules** | **Search and bulk edit** |
+| [![Workflow settings with a five-stage board and a limit on Testing](docs/screenshots/workflow.webp)](docs/screenshots/workflow.webp) | [![Issue navigator with a project query and selectable rows](docs/screenshots/issues.webp)](docs/screenshots/issues.webp) |
+| **Track a release** | **Review sprint progress** |
+| [![Release scope with an epic, issue and subtask](docs/screenshots/releases.webp)](docs/screenshots/releases.webp) | [![Sprint report with burndown and scope totals](docs/screenshots/reports.webp)](docs/screenshots/reports.webp) |
 | **Map deadlines** | **Plan on a calendar** |
 | [![Timeline with each issue plotted against its deadline](docs/screenshots/timeline.webp)](docs/screenshots/timeline.webp) | [![Calendar view of issues by due date](docs/screenshots/calendar.webp)](docs/screenshots/calendar.webp) |
 
@@ -99,6 +116,18 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 </details>
 
 **Keyboard shortcuts** &nbsp; <kbd>C</kbd> Create issue &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>K</kbd> Search &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>J</kbd> Ask Vira &nbsp; · &nbsp; <kbd>Esc</kbd> Close
+
+## Moving from Jira
+
+Start with the [feature comparison and migration guide](docs/jira.md). It covers Jira Cloud workflows, supported queries and what still needs a separate plan.
+
+1. Create a test project and check who has access. Open **Issues → Import Jira CSV** as the owner.
+2. Try the [four-issue sample](docs/jira-example.csv). Review the mappings, confirm access and import the batch.
+3. Search for `source = DEMO-11` to verify the imported story, its epic, subtask and release.
+
+[![Preview of Jira issue keys, parent relationships, assignee and status mappings before import](docs/screenshots/import.webp)](docs/screenshots/import.webp)
+
+Imports accept up to 500 rows per batch. **Permissions, comments, attachments, sprint history and change history stay in Jira.** Check every issue can be shared with the destination project before importing real work. Keep your original export and test your queries against the [supported JQL subset](docs/jira.md#search-and-bulk-operations).
 
 ## Ask Vira
 
@@ -127,7 +156,7 @@ The quick start uses a small CPU model. Check its answers and test larger models
 > [!IMPORTANT]
 > The quick start is for evaluation. For healthcare use, start with synthetic data and review the [HIPAA safeguards checklist](docs/hipaa.md) with your security and privacy teams. Self-hosting alone cannot establish compliance.
 
-Vira runs one workspace per installation with a single application replica. Its workflow is **To do → In progress → In review → Done**. Load-test your expected workload before rolling it out. Jira import is currently unavailable.
+Vira runs one workspace per installation with a single application replica. Back up your database before upgrading. Test your expected workload and review the [upgrade notes](docs/jira.md#existing-installations) before rolling it out.
 
 ## Develop locally
 

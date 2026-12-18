@@ -27,7 +27,17 @@ import type {
 } from '../shared/model.ts'
 import { priorities, statuses } from '../shared/model.ts'
 
-export type Page = 'Sprint board' | 'Backlog' | 'Timeline' | 'Insights' | 'My issues' | 'Inbox'
+export type Page =
+  | 'Issues'
+  | 'Releases'
+  | 'Project setup'
+  | 'Reports'
+  | 'Board'
+  | 'Backlog'
+  | 'Timeline'
+  | 'Insights'
+  | 'My issues'
+  | 'Inbox'
 export type Overlay =
   | {
       type:
@@ -42,8 +52,19 @@ export type Overlay =
         | 'security'
         | 'access'
     }
+  | { type: 'plan'; planId?: string }
   | { type: 'issue'; id: string }
-  | { type: 'create'; status?: Status; backlog?: boolean; due?: string; parent?: string; clone?: string }
+  | {
+      type: 'create'
+      status?: Status
+      backlog?: boolean
+      due?: string
+      parent?: string
+      clone?: string
+      sprint?: string
+      version?: string
+      kind?: Kind
+    }
   | { type: 'agent'; prompt?: string }
   | null
 
@@ -51,10 +72,12 @@ export interface Shell {
   data: Snapshot
   project: Project
   page: Page
+  kanban: boolean
+  switchBoard: (kanban: boolean) => void
   open: (overlay: Overlay) => void
   navigate: (project: string, page: Page) => void
   act: (action: Action, message?: string, revision?: number) => Promise<boolean>
-  mutate: (path: string, body: unknown, message?: string, image?: File) => Promise<boolean>
+  mutate: (path: string, body: unknown, message?: string, image?: File, files?: File[]) => Promise<boolean>
   notify: (message: string) => void
   busy: boolean
   toast: string
@@ -83,8 +106,11 @@ export async function request<T>(path: string, body?: unknown, active = false): 
         : {}
       : {
           method: 'POST',
-          headers: { 'Content-Type': body instanceof File ? body.type : 'application/json', 'X-Vira': '1' },
-          body: body instanceof File ? body : JSON.stringify(body),
+          headers:
+            body instanceof FormData
+              ? { 'X-Vira': '1' }
+              : { 'Content-Type': body instanceof File ? body.type : 'application/json', 'X-Vira': '1' },
+          body: body instanceof File || body instanceof FormData ? body : JSON.stringify(body),
         },
   )
   if (response.status === 204) return null as T
@@ -187,7 +213,10 @@ export function StatusMark({ status }: { status: Status }) {
   return (
     <span
       title={status}
-      className={'status-mark s' + statuses.indexOf(status)}
+      className={
+        'status-mark s' +
+        (statuses.findIndex((s) => s === status) < 0 ? 1 : statuses.findIndex((s) => s === status))
+      }
       role="img"
       aria-label={status}
     >
@@ -201,7 +230,7 @@ export function StatusMark({ status }: { status: Status }) {
 }
 
 export function KindMark({ kind }: { kind: Kind }) {
-  const Icon = { Task: CheckSquare2, Story: Bookmark, Feature: Zap, Bug }[kind]
+  const Icon = { Task: CheckSquare2, Story: Bookmark, Feature: Zap, Epic: Layers, Bug }[kind]
   return (
     <span aria-label={kind} role="img" className={'kind ' + kind} title={kind}>
       <Icon size={15} strokeWidth={2.2} fill={kind === 'Feature' ? 'currentColor' : 'none'} />

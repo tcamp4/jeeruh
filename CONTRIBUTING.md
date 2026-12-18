@@ -5,11 +5,13 @@ Use Node.js 24. Install with `npm ci`, then start the seeded development workspa
 ## Code map
 
 - `src/` contains the React workspace, board, dialogs, agent and responsive styles.
-- `shared/model.ts` defines the data contract and graph helpers.
+- `shared/model.ts` defines the data contract, board scope and graph helpers.
+- `shared/search.ts`, `shared/csv.ts` and `shared/reports.ts` handle query evaluation, Jira data mapping and sprint metrics.
 - `server/api.ts` and `server/store.ts` hold the HTTP and storage layers. See `server/database.ts` for SQLite and PostgreSQL.
 - `server/security.ts`, `server/oidc.ts`, `server/privacy.ts` and `server/permissions.ts` enforce security controls.
 - `deploy/` and `scripts/` contain the offline installation, Kubernetes and recovery tooling.
-- `server/actions.ts` validates and applies workspace edits.
+- `server/actions.ts` applies workspace edits. `server/workflows.ts` validates fields and transitions, runs automation rules and records observations.
+- `server/files.ts` validates supporting files and checks access for upload, removal and download.
 - `server/agent.ts` and `server/triage.ts` implement model integration and local analysis.
 - `tests/` exercises the actual HTTP API against in-memory databases. The model fixture runs on loopback.
 

@@ -192,16 +192,15 @@ label.check {
 }
 .welcome {
   padding: 30px 16px;
-  background:
-    linear-gradient(#1b11504a, #150f3350),
-    url('/art/lookout.webp') center/cover #262144;
+  background: radial-gradient(ellipse at 50% 0%, #eae6ff, transparent 65%), #f7f8fc;
 }
 .auth {
   width: min(410px, 100%);
   background: #fff;
   padding: 34px;
   border-radius: 21px;
-  box-shadow: 0 12px 70px #180d4055;
+  border: 1px solid #e4e2ed;
+  box-shadow: 0 12px 60px #180d4010;
 }
 .auth h1 {
   font-size: 23px;

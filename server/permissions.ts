@@ -1,5 +1,6 @@
 import type { Action, Issue, Member, Project, Role, Workspace } from '../shared/model.ts'
-import { Problem } from './actions.ts'
+import { Problem } from './problem.ts'
+import { isClosed } from '../shared/model.ts'
 
 export function role(p: Project | undefined, me: Member): Role {
   if (!p) return 'none'
@@ -12,17 +13,34 @@ export function canSee(project: Project | undefined, issue: Issue, person: Membe
     (person.admin || !issue.restrictedTo || issue.restrictedTo.includes(person.id))
   )
 }
+// All ancestors must be visible. The supported hierarchy is epic, issue, subtask.
+export function familyVisible(
+  project: Project | undefined,
+  issue: Issue,
+  person: Member,
+  graph: Map<string, Issue>,
+) {
+  let row: Issue | undefined = issue
+  for (let level = 0; level < 3 && row; level++) {
+    if (row.project !== project?.key || !canSee(project, row, person)) return false
+    if (!row.parent) return true
+    row = graph.get(row.parent)
+  }
+  return false
+}
 export function visible(data: Workspace, me: Member): Workspace {
   const projects = data.projects
     .filter((p) => role(p, me) !== 'none')
     .map((p) => ({ ...p, role: role(p, me), access: me.admin ? p.access : undefined }))
   const byKey = new Map(data.projects.map((p) => [p.key, p]))
-  const direct = data.issues.filter((i) => canSee(byKey.get(i.project), i, me))
-  const parents = new Set(direct.filter((i) => !i.parent).map((i) => i.id))
-  const issues = direct.filter((i) => !i.parent || parents.has(i.parent))
+  const graph = new Map(data.issues.map((i) => [i.id, i]))
+  const issues = data.issues.filter((i) => familyVisible(byKey.get(i.project), i, me, graph))
   const ids = new Set(issues.map((i) => i.id))
   return {
     name: data.name,
+    filters: data.filters?.filter((f) =>
+      f.project ? projects.some((p) => p.key === f.project) : f.owner === me.id,
+    ),
     projects,
     issues: issues.map((i) => ({
       ...i,
@@ -43,10 +61,8 @@ export function allowedIssue(data: Workspace, id: string, me: Member, write = fa
   const issue = data.issues.find((i) => i.id === id)
   const project = data.projects.find((p) => p.key === issue?.project)
   if (!issue || !canSee(project, issue, me)) throw new Problem('Issue unavailable.', 404)
-  if (issue.parent) {
-    const parent = data.issues.find((i) => i.id === issue.parent)
-    if (!parent || parent.parent || !canSee(project, parent, me)) throw new Problem('Issue unavailable.', 404)
-  }
+  if (issue.parent && !familyVisible(project, issue, me, new Map(data.issues.map((i) => [i.id, i]))))
+    throw new Problem('Issue unavailable.', 404)
   if (write && role(project, me) !== 'editor') throw new Problem('Read-only project.', 403)
   return issue
 }
@@ -56,9 +72,28 @@ export function authorize(data: Workspace, action: Action, me: Member, members: 
     for (const item of action.changes) authorize(data, item, me, members)
     return
   }
-  if (['project', 'sprint', 'rename', 'renameProject', 'delete', 'access'].includes(action.type))
+  if (action.type === 'filter' && action.project) requireOwner(me)
+  if (
+    [
+      'configure',
+      'import',
+      'version',
+      'plan',
+      'project',
+      'sprint',
+      'rename',
+      'renameProject',
+      'delete',
+      'access',
+    ].includes(action.type)
+  )
     requireOwner(me)
   const issue = 'id' in action ? allowedIssue(data, action.id, me, true) : undefined
+  if (action.type === 'rank') {
+    if (action.anchor) allowedIssue(data, action.anchor, me, true)
+    if (action.sprint !== undefined && action.sprint !== issue?.sprint)
+      authorize(data, { type: 'update', id: action.id, fields: { sprint: action.sprint } }, me, members)
+  }
   if (action.type === 'move' && action.before) allowedIssue(data, action.before, me, true)
   if (action.type !== 'create' && action.type !== 'update') return
   const project = data.projects.find(
@@ -68,7 +103,7 @@ export function authorize(data: Workspace, action: Action, me: Member, members: 
   const f = action.fields
   const parentId = f.parent ?? issue?.parent
   const parent = parentId ? allowedIssue(data, parentId, me) : undefined
-  if (parent && action.type === 'create' && parent.sprint && project?.sprints[0]?.id !== parent.sprint)
+  if (parent && action.type === 'create' && project && isClosed(project, parent.sprint))
     throw new Problem('Cannot add a subtask in a closed sprint.')
   if (f.links) {
     f.links.forEach((link) => allowedIssue(data, link.id, me))
@@ -90,7 +125,7 @@ export function authorize(data: Workspace, action: Action, me: Member, members: 
     !members.some(
       (m) =>
         m.id === assignee &&
-        (!parent || canSee(project, parent, m)) &&
+        (!parent || familyVisible(project, parent, m, new Map(data.issues.map((i) => [i.id, i])))) &&
         role(project, m) !== 'none' &&
         (m.admin || !access || access.includes(m.id)),
     )

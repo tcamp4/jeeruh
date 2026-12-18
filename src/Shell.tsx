@@ -2,6 +2,9 @@ import { receives } from '../shared/model.ts'
 import { useState } from 'react'
 import {
   ChartGantt,
+  ListFilter,
+  Rocket,
+  ChartPie,
   ChartNoAxesColumn,
   ChevronDown,
   ChevronRight,
@@ -27,10 +30,12 @@ import { Avatar, Brand, ProjectMark, Spark, request, useApp, useDismiss, useStor
 import type { Page } from './ui.tsx'
 
 const sections = [
-  ['Sprint board', Columns3],
+  ['Board', Columns3],
   ['Backlog', Layers],
   ['Timeline', ChartGantt],
   ['Insights', ChartNoAxesColumn],
+  ['Releases', Rocket],
+  ['Reports', ChartPie],
 ] as const
 
 export function Sidebar({
@@ -75,6 +80,10 @@ export function Sidebar({
           <ListTodo />
           My issues
         </button>
+        <button className={'nav-item' + (page === 'Issues' ? ' selected' : '')} onClick={() => go('Issues')}>
+          <ListFilter />
+          Issues
+        </button>
         <button className="nav-item ai-nav" onClick={() => open({ type: 'agent' })}>
           <Spark size={19} />
           Vira AI
@@ -102,7 +111,7 @@ export function Sidebar({
                   aria-expanded={expanded}
                   onClick={() => {
                     setFolded(expanded ? p.key : null)
-                    if (p.key !== project.key) navigate(p.key, 'Sprint board')
+                    if (p.key !== project.key) navigate(p.key, 'Board')
                   }}
                 >
                   <ProjectMark icon={p.icon} size={21} />
@@ -122,6 +131,15 @@ export function Sidebar({
                         {label}
                       </button>
                     ))}
+                    {data.me.admin && (
+                      <button
+                        className={'nav-item' + (page === 'Project setup' ? ' selected' : '')}
+                        onClick={() => go('Project setup')}
+                      >
+                        <Settings2 />
+                        Project setup
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -196,7 +214,7 @@ export function Header({
   favorites: string[]
   setFavorites: (keys: string[]) => void
 }) {
-  const { data, project, page, open, navigate, notify } = useApp()
+  const { data, project, page, kanban, open, navigate, notify } = useApp()
   const [menu, setMenu] = useState(false)
   const ref = useDismiss(() => setMenu(false))
   const global = page === 'My issues' || page === 'Inbox'
@@ -224,7 +242,7 @@ export function Header({
                     <button
                       key={p.key}
                       onClick={() => {
-                        navigate(p.key, 'Sprint board')
+                        navigate(p.key, 'Board')
                         setMenu(false)
                       }}
                     >
@@ -291,7 +309,7 @@ export function Header({
         </button>
         <button
           className="button primary"
-          onClick={() => open({ type: 'create', backlog: page === 'Backlog' })}
+          onClick={() => open({ type: 'create', backlog: page === 'Backlog' || page === 'Issues' || kanban })}
           disabled={project.role === 'viewer'}
           aria-label="Create issue"
           title="Create issue (C)"
@@ -304,8 +322,24 @@ export function Header({
   )
 }
 
+export function BoardMode() {
+  const { kanban, switchBoard } = useApp()
+  return (
+    <div className="board-mode" title="Choose which issues appear here">
+      <select
+        aria-label="Board mode"
+        value={kanban ? 'Kanban' : 'Sprint'}
+        onChange={(e) => switchBoard(e.target.value === 'Kanban')}
+      >
+        <option value="Sprint">Sprint</option>
+        <option value="Kanban">Kanban</option>
+      </select>
+      <ChevronDown size={14} />
+    </div>
+  )
+}
 export function Banner() {
-  const { data, project, open } = useApp()
+  const { data, project, open, page } = useApp()
   const [menu, setMenu] = useState(false)
   const ref = useDismiss(() => setMenu(false))
   const sprint = active(project)
@@ -314,7 +348,7 @@ export function Banner() {
   const done = issues.filter((i) => i.status === 'Done').length
   const percent = issues.length ? Math.round((done * 100) / issues.length) : 0
   return (
-    <div className="banner">
+    <div className="sprint-header">
       <div className="sprint-info" ref={ref}>
         <div className="sprint-title">
           <button onClick={() => setMenu(!menu)} aria-label="Sprint options" aria-expanded={menu}>
@@ -326,33 +360,46 @@ export function Banner() {
             Active
           </span>
         </div>
-        <div className="sprint-dates">
-          <svg
-            viewBox="0 0 20 20"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          >
-            <rect x="2.5" y="4.2" width="15" height="13.3" rx="2.6" />
-            <path d="M6 2.5V6m8-3.5V6M2.5 8.5h15" />
-          </svg>
-          {shortDate(sprint.start)} – {shortDate(sprint.end)}
-          <i />
-          {remaining < 0
-            ? 'Ended'
-            : remaining === 0
-              ? 'Ends today'
-              : remaining + (remaining === 1 ? ' day' : ' days') + ' left'}
-        </div>
-        <div className="progress-line" title={done + ' of ' + issues.length + ' issues completed'}>
-          <div className="progress-track">
-            <span style={{ width: percent + '%' }} />
+        <div className="sprint-meta">
+          {' '}
+          <div className="sprint-dates">
+            <svg
+              viewBox="0 0 20 20"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            >
+              <rect x="2.5" y="4.2" width="15" height="13.3" rx="2.6" />
+              <path d="M6 2.5V6m8-3.5V6M2.5 8.5h15" />
+            </svg>
+            {shortDate(sprint.start)} – {shortDate(sprint.end)}
+            <i />
+            {remaining < 0
+              ? 'Ended'
+              : remaining === 0
+                ? 'Ends today'
+                : remaining + (remaining === 1 ? ' day' : ' days') + ' left'}
           </div>
-          {percent}% complete
-        </div>
+          <div className="progress-line" title={percent + '% complete'}>
+            <div
+              role="progressbar"
+              aria-label="Sprint completion"
+              aria-valuenow={percent}
+              className="progress-track"
+            >
+              <span style={{ width: percent + '%' }} />
+            </div>
+            {done} of {issues.length} done
+          </div>
+        </div>{' '}
+        {sprint.goal && (
+          <div className="sprint-goal" title={sprint.goal}>
+            {sprint.goal}
+          </div>
+        )}
         {menu && (
           <div className="menu left">
             {data.me.admin && (
@@ -404,12 +451,17 @@ export function Banner() {
         )}
       </div>
       <div className="sprint-buttons">
-        <button className="glass" onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}>
+        {page === 'Board' && <BoardMode />}
+        <button
+          className="button brief"
+          aria-label="Sprint brief"
+          onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}
+        >
           <Spark size={16} />
-          Sprint brief
+          <span>Sprint brief</span>
         </button>
         <button
-          className="glass more"
+          className="button more"
           disabled={!data.me.admin}
           aria-label="Edit sprint"
           title="Edit sprint"

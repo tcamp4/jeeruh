@@ -1,6 +1,6 @@
 # Run Vira inside a hospital network
 
-This is an installation and evaluation guide for Vira 0.3.0. Use synthetic tasks first. Complete the [security and privacy review](hipaa.md) with the hospital before handling patient information. A hospital can operate the whole stack without a hosted model, a cloud account, outbound internet or vendor access.
+This is an installation and evaluation guide for Vira 0.4.0. Use synthetic tasks first. Complete the [security and privacy review](hipaa.md) with the hospital before handling patient information. A hospital can operate the whole stack without a hosted model, a cloud account, outbound internet or vendor access.
 
 The deployment uses one Vira server, PostgreSQL 17, [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) with local GGUF weights, Caddy with a locally supplied certificate, and [age](https://github.com/FiloSottile/age) for backups. Docker Engine with Compose v2 or later, OpenSSL, a POSIX shell and a SHA-256 utility are sufficient on the destination. Images run on Linux. An internal Kubernetes alternative is [documented separately](kubernetes.md).
 
@@ -58,19 +58,19 @@ The provisioning container should exit successfully. It sets up the schema, limi
 Open [Vira on localhost](https://localhost:8443). Retrieve `private/keys/setup` through a secure channel. The first owner enters this token once, chooses credentials and enrolls a time-based authenticator. The QR code is generated locally. Do not screenshot the QR code or share a factor. Protect recovery material with approved custodians. The local login flow has no self-service password or authenticator recovery. Prefer hospital-managed identity for staff lifecycle and recovery.
 
 1. In **Settings → Security & audit**, confirm MFA, PostgreSQL, encryption, internal inference and blocking. A hardened session expires after 15 idle minutes or eight hours total. A server override can set `VIRA_IDLE_MINUTES` from 1 to 30.
-2. Invite a synthetic second account. A link works once for 48 hours. New hardened projects start with no member access. Grant Viewer or Editor in **Settings → Project access**. Confirm restricted issues, images, activity, search and model context respect that scope. Owners always see everything. A single workspace shares a member directory among people with projects in common.
+2. Invite a synthetic second account. A link works once for 48 hours. New hardened projects start with no member access. Grant Viewer or Editor in **Settings → Project access**. Confirm restricted issues, attached files, activity, search and model context respect that scope. Owners always see everything. A single workspace shares a member directory among people with projects in common.
 3. In **Ask Vira**, ask an open-ended question about a synthetic issue. Inspect the reply and the `agent.reply` audit event. Test a synthetic MRN and expect an HTTP 422 before model dispatch. Built-in planning shortcuts work without calling the model. Confirm a proposal has no effect until an editor approves it.
 4. Test idle sign-out, a denied export, account removal, a signed audit export and a full restore. Record measured recovery time. Keep deployment and model evaluation evidence.
 
 ## AI privacy
 
-The hardened default `VIRA_AI_PRIVACY=block` rejects common identifier patterns in model-bound text. `redact` substitutes detected matches. The hardened profile rejects `off`. These checks can miss names, free text and uncommon formats, and can overblock harmless dates. The filter does not sanitize saved issues, images or downloads. The built-in algorithms run on authorized data within the app. Review [exact context fields](self-hosting.md#model-configuration-and-data-flow). Model requests are scoped to the caller and recent context. Vira stores no chat transcript on the server. Keep prompt logging disabled across proxies, inference and monitoring tools. This is a project planning tool. Exclude clinical advice and patient-care decisions.
+The hardened default `VIRA_AI_PRIVACY=block` rejects common identifier patterns in model-bound text. `redact` substitutes detected matches. The hardened profile rejects `off`. These checks can miss names, free text and uncommon formats, and can overblock harmless dates. The filter does not sanitize saved issues, attachments or downloads. The built-in algorithms run on authorized data within the app. Review [exact context fields](self-hosting.md#model-configuration-and-data-flow). Model requests are scoped to the caller and recent context. Vira stores no chat transcript on the server. Keep prompt logging disabled across proxies, inference and monitoring tools. This is a project planning tool. Exclude clinical advice and patient-care decisions.
 
 ## Storage and audit
 
-Vira encrypts the workspace, names and emails, image bytes, local authenticator secrets and pending enrollment secrets with AES-256-GCM. Lookup values use keyed digests for encrypted emails. Login secrets are hashed. The database also retains metadata such as user and issue IDs, timestamps, access changes, audit events, authentication hashes and image types. Protect the database, disks, process memory, crash dumps and key files accordingly.
+Vira encrypts the workspace, names and emails, attachment bytes, local authenticator secrets and pending enrollment secrets with AES-256-GCM. Lookup values use keyed digests for encrypted emails. Login secrets are hashed. The database also retains metadata such as user and issue IDs, timestamps, access changes, audit events, authentication hashes and file types. Protect the database, disks, process memory, crash dumps and key files accordingly.
 
-The owner can export the audit chain from **Settings → Security & audit**. Snapshot reads log which issues were delivered to the browser. Opening an already delivered card does not create a second server read. Audit entries cover sign-in, MFA, denials, access changes, issue activity, image transfers, exports and AI requests and replies. Event records omit issue bodies, passwords and prompt text. The short activity inbox is separate.
+The owner can export the audit chain from **Settings → Security & audit**. Snapshot reads log which issues were delivered to the browser. Opening an already delivered card does not create a second server read. Audit entries cover sign-in, MFA, denials, access changes, issue activity, file transfers, exports and AI requests and replies. Event records omit issue bodies, passwords and prompt text. The short activity inbox is separate.
 
 The application role can insert and read audit records. PostgreSQL triggers reject edits, deletes and truncation. An HMAC-SHA256 chain is checked on startup and audit reads. A privileged database administrator could remove a suffix. Anyone controlling both the server and keys could forge records. Arrange independent, append-only retention and alerts on missing exports. Store exports and trusted checkpoints on independently administered write-once storage. Use a protected verification host with Node.js 24.
 
@@ -88,7 +88,7 @@ Generate a distinct age identity on a **separate recovery workstation** with the
 
 ```sh
 umask 077
-docker run --rm --network none vira-backup:0.3.0 keygen > recovery.agekey
+docker run --rm --network none vira-backup:0.4.0 keygen > recovery.agekey
 ```
 
 On the Vira host, set `AGE_RECIPIENT` to that public `age1…` string. If you chose another Compose project, export its `COMPOSE_PROJECT_NAME`. Schedule `sh scripts/backup.sh` with the project directory as its working directory. The script streams a PostgreSQL [custom dump](https://www.postgresql.org/docs/current/app-pgdump.html) through age to `private/backups/*.dump.age`. Move successful archives to independent protected storage. Alert on failures, stale or incomplete files and low space. Apply your retention policy. Back up model artifacts, deployment settings, identity infrastructure and encryption keys separately. JSON exports are plaintext and omit authentication and attachments.

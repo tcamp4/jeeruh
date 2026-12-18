@@ -774,3 +774,37 @@
     flex-wrap: wrap;
   }
 }
+.issue-files {
+  display: grid;
+  gap: 6px;
+  border: 0;
+}
+.issue-files .upload span,
+.document-row span {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.issue-files .upload {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.document-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--soft);
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.document-row > a,
+.document-row > b {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 560;
+}
+.document-row button,
+.document-row > svg {
+  flex-shrink: 0;
+}

@@ -296,7 +296,12 @@ export class Tx {
       if (issue.assignee === id) issue.assignee = null
       if (issue.restrictedTo) issue.restrictedTo = issue.restrictedTo.filter((u) => u !== id)
     }
-    for (const project of data.projects) if (project.access) delete project.access.grants[id]
+    data.filters = data.filters?.filter((f) => f.owner !== id)
+    for (const project of data.projects) {
+      if (project.access) delete project.access.grants[id]
+      if (project.config)
+        project.config.rules = project.config.rules.filter((r) => r.action !== 'Assign to' || r.value !== id)
+    }
     await this.save(data, revision)
   }
 }

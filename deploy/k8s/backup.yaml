@@ -20,7 +20,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: backup
-              image: vira-backup:0.3.0
+              image: vira-backup:0.4.0
               imagePullPolicy: Never
               securityContext:
                 allowPrivilegeEscalation: false

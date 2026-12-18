@@ -2,12 +2,6 @@
 
 The original demo art was generated with the built-in image generation tool and encoded as WebP. The portraits depict fictional people. The mark in [public/vira.svg](../public/vira.svg) is a custom vector. The app serves all art, fonts, and icons locally. Font and component notices are in [public/third-party.txt](../public/third-party.txt).
 
-## Sprint panorama
-
-[public/art/lookout.webp](../public/art/lookout.webp)
-
-> Use case: illustration-story. Create an exquisite, cinematic, VERY ULTRA-WIDE horizontal landscape illustration for a premium app's shallow header panorama. Generate as wide a landscape image as possible (at least 3:1 or wider). Edge to edge, no borders. This artwork will be shown in a 7:1 slot. Compose as a wide horizontal strip where ALL essential detail, the sun, horizon, mountains, trees, and the whole little watchtower fit in the central 40 percent of the image's height, with extra sky above and extra foreground below. An otherworldly peaceful alpine lake at sundown, layered blue-violet mountain ridges forming a valley, dark indigo conifer forest silhouettes, bands of wispy long wind-streaked peach clouds, glowing APRICOT cream full circular SUN positioned at 66% x and 48% y just above distant mountains casting a narrow luminous golden coral reflection on the lake. On the right at 83% x on a rocky ridge is a single tiny iconic silhouetted wooden fire lookout tower on stilts with little warm amber windows, flanked by a few tall spindly firs. A tiny flock of birds in flight in the distance. Art direction: premium illustrated national parks travel screen-print, stylized detailed digital landscape painting, refined sharp clean cutouts and atmospheric haze, soft subtly textured gradients. Bold harmonious colors, vivid deep aubergine and indigo blue, purple, rich lavender shadows, coral-pink, soft tangerine peach golden light. IMPORTANT: left 38% of the frame needs to be darker, dominated by ink-indigo and rich violet shadowed mountain slope rising to the left, tranquil and simple to accommodate white UI type that I will overlay later. Gradually opens to the sunlit valley towards the right. NO lettering, NO text, NO logo, NO UI, NO people, NO frame. Beautiful polished and striking.
-
 ## Demo avatars
 
 [public/art/team.webp](../public/art/team.webp)

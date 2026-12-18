@@ -11,6 +11,7 @@ import { Views } from './Views.tsx'
 import { Overlays } from './Overlays.tsx'
 import './styles.css'
 import './panels.css'
+import './planning.css'
 
 type Screen = { screen: 'login' | 'setup' | 'bootstrap' | 'sso' }
 const invite =
@@ -181,8 +182,12 @@ function Welcome({ screen }: Screen) {
 }
 
 const paths: Record<Page, string> = {
-  'Sprint board': 'board',
+  Board: 'board',
   Backlog: 'backlog',
+  Issues: 'issues',
+  Releases: 'releases',
+  'Project setup': 'setup',
+  Reports: 'reports',
   Timeline: 'timeline',
   Insights: 'insights',
   'My issues': 'mine',
@@ -190,8 +195,8 @@ const paths: Record<Page, string> = {
 }
 function getRoute() {
   const [key, path, issue] = location.hash.slice(1).split('/')
-  const page = (Object.keys(paths).find((k) => paths[k as Page] === path) as Page) || 'Sprint board'
-  return { key, page, issue }
+  const page = (Object.keys(paths).find((k) => paths[k as Page] === path) as Page) || 'Board'
+  return { key, page, issue, mode: path === 'kanban' ? true : path === 'sprint' ? false : undefined }
 }
 
 function App() {
@@ -298,13 +303,19 @@ function App() {
   }, [data])
   const project = data?.projects.find((p) => p.key === route.key) ?? data?.projects[0]
   const page = route.page
+  const defaultKanban = project?.config?.board === 'Kanban'
+  const kanban = page === 'Board' && (route.mode ?? defaultKanban)
+  function switchBoard(value: boolean) {
+    if (project) changeRoute(project.key, 'Board', undefined, value === defaultKanban ? undefined : value)
+  }
   const shown =
     overlay ??
     (route.issue && data?.issues.some((i) => i.id === route.issue)
       ? { type: 'issue' as const, id: route.issue }
       : null)
-  function changeRoute(key: string, page: Page, issue?: string) {
-    const hash = '#' + key + '/' + paths[page] + (issue ? '/' + issue : '')
+  function changeRoute(key: string, page: Page, issue?: string, mode?: boolean) {
+    const target = page === 'Board' && mode !== undefined ? (mode ? 'kanban' : 'sprint') : paths[page]
+    const hash = '#' + key + '/' + target + (issue ? '/' + issue : '')
     history.replaceState(null, '', hash)
     setRoute(getRoute())
   }
@@ -316,13 +327,13 @@ function App() {
     if (
       !data?.me.admin &&
       panel &&
-      ['project', 'editProject', 'sprint', 'finish', 'security', 'access'].includes(panel.type)
+      ['project', 'editProject', 'sprint', 'finish', 'plan', 'security', 'access'].includes(panel.type)
     ) {
       notify('Workspace owner access required')
       return
     }
     if (project && (route.issue || panel?.type === 'issue')) {
-      changeRoute(project.key, page, panel?.type === 'issue' ? panel.id : undefined)
+      changeRoute(project.key, page, panel?.type === 'issue' ? panel.id : undefined, route.mode)
     }
     setOverlay(panel)
     setToast('')
@@ -348,7 +359,7 @@ function App() {
         !(event.target as Element).closest('input,textarea,select')
       ) {
         event.preventDefault()
-        open({ type: 'create', backlog: page === 'Backlog' })
+        open({ type: 'create', backlog: page === 'Backlog' || page === 'Issues' || kanban })
       }
     }
     window.addEventListener('keydown', keydown)
@@ -358,12 +369,12 @@ function App() {
   async function act(action: Action, message?: string, version?: number) {
     return mutate('action', { revision: version ?? revision.current, action }, message)
   }
-  async function mutate(path: string, body: unknown, message?: string, image?: File) {
+  async function mutate(path: string, body: unknown, message?: string, image?: File, files: File[] = []) {
     if (pending.current) return false
     pending.current = true
     setBusy(true)
     try {
-      const next = await request<Snapshot>(path, body)
+      let next = await request<Snapshot>(path, body)
       update(next)
       if (image) {
         const id = next.issues[0].id
@@ -373,10 +384,38 @@ function App() {
             image,
           )
           update(withImage)
+          next = withImage
         } catch {
           setOverlay({ type: 'issue', id })
           notify('Created ' + id + '. The image was not attached. Try uploading it here.')
           return false
+        }
+      }
+      if (files.length) {
+        const id = next.issues[0].id
+        let uploaded = 0
+        for (const file of files) {
+          const form = new FormData()
+          form.set('file', file)
+          try {
+            next = await request<Snapshot>('files?issue=' + id + '&revision=' + next.revision, form)
+            update(next)
+            uploaded++
+          } catch (err) {
+            if (err instanceof RequestError && [401, 409].includes(err.status)) await refresh(true)
+            setOverlay({ type: 'issue', id })
+            notify(
+              'Created ' +
+                id +
+                ' with ' +
+                uploaded +
+                ' of ' +
+                files.length +
+                ' files. ' +
+                (err as Error).message,
+            )
+            return false
+          }
         }
       }
       if (message) notify(message)
@@ -427,11 +466,13 @@ function App() {
       </div>
     )
   return (
-    <Context.Provider value={{ data, project, page, open, navigate, act, mutate, notify, busy, toast }}>
+    <Context.Provider
+      value={{ data, project, page, kanban, switchBoard, open, navigate, act, mutate, notify, busy, toast }}
+    >
       <Workspace>
         {failure && <div className="offline">{failure} Reconnecting…</div>}
-        {page === 'Sprint board' ? (
-          <Board key={project.key} />
+        {page === 'Board' ? (
+          <Board key={project.key + page} />
         ) : (
           <Views key={page + project.key} refresh={() => refresh(true)} />
         )}

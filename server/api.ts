@@ -1,4 +1,7 @@
 import express from 'express'
+import { getFile, changeFile, parseFile } from './files.ts'
+import { observe } from './workflows.ts'
+import { exportCSV } from '../shared/csv.ts'
 import type { Request, Response, NextFunction } from 'express'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -63,6 +66,7 @@ export function appFor(
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         const validBody =
           req.is('application/json') ||
+          (req.path === '/files' && req.is('multipart/form-data')) ||
           (req.path === '/images' && req.is(['image/png', 'image/jpeg', 'image/webp']))
         if (!validBody || req.get('X-Vira') !== '1') throw new Problem('Invalid request format.', 403)
       }
@@ -279,16 +283,76 @@ export function appFor(
       }),
     )
   })
+  api.post('/csv', limit(15), async (req, res) => {
+    res.json(
+      await signed(req, res, async (tx, me) => {
+        requireOwner(me)
+        const { ids, revision } = z
+          .object({ ids: z.array(z.string().max(50)).min(1).max(10000), revision: z.int() })
+          .parse(req.body)
+        const current = await tx.load()
+        if (current.revision !== revision) throw new Problem('Workspace changed. Refresh and try again.', 409)
+        const scoped = visible(current.data, me)
+        const map = new Map(scoped.issues.map((i) => [i.id, i]))
+        const issues = [...new Set(ids)].map((key) => {
+          const i = map.get(key)
+          if (!i) throw new Problem('Issue unavailable.', 404)
+          return i
+        })
+        await tx.audit({
+          actor: me.id,
+          action: 'issues.csv',
+          count: issues.length,
+          targets: issues.map((i) => i.id),
+        })
+        return {
+          csv: exportCSV(
+            issues,
+            await tx.members(),
+            scoped.projects.filter((p) => issues.some((i) => i.project === p.key)),
+          ),
+        }
+      }),
+    )
+  })
   api.get('/export', async (req, res) => {
     res.json(
       await signed(req, res, async (tx, me) => {
         requireOwner(me)
         const { data } = await tx.load()
         await tx.audit({ actor: me.id, action: 'workspace.export', count: data.issues.length })
-        return { ...data, members: await tx.members() }
+        return {
+          ...data,
+          filters: data.filters?.filter((f) => !!f.project || f.owner === me.id),
+          members: await tx.members(),
+        }
       }),
     )
   })
+  api.get('/files/:id', async (req, res) => {
+    const { name, bytes } = await signed(req, res, (tx, me) => getFile(tx, me, req.params.id))
+    res.set('Content-Security-Policy', "default-src 'none'; sandbox")
+    res.attachment(name).type('application/octet-stream').send(bytes)
+  })
+  api.post(
+    '/files',
+    limit(30),
+    express.raw({ type: 'multipart/form-data', limit: 4 * 1024 * 1024 + 8192 }),
+    async (req, res) => {
+      const { issue, revision } = z
+        .object({ issue: z.string().max(50), revision: z.coerce.number().int() })
+        .parse(req.query)
+      res.json(
+        await signed(req, res, async (tx, me) => {
+          const input = req.is('application/json')
+            ? z.object({ remove: z.uuid() }).parse(req.body).remove
+            : await parseFile(req.get('content-type') ?? '', req.body)
+          await changeFile(tx, me, issue, revision, input)
+          return snapshot(tx, me)
+        }),
+      )
+    },
+  )
   api.get('/images/:id', async (req, res) => {
     const id = req.params.id
     const { mime, body } = await signed(req, res, async (tx, me) => {
@@ -323,7 +387,10 @@ export function appFor(
       await signed(req, res, async (tx, me) => {
         const { data } = await tx.load()
         const target = allowedIssue(data, issue, me, true)
-        if (target.sprint && !data.projects.some((p) => p.sprints[0].id === target.sprint))
+        if (
+          target.sprint &&
+          !data.projects.some((p) => p.sprints.some((s) => !s.closed && s.id === target.sprint))
+        )
           throw new Problem('Closed sprint issues are read-only.')
         if (target.cover && target.cover !== 'orbit')
           await tx.q.run('DELETE FROM images WHERE id=?', target.cover.id)
@@ -366,7 +433,7 @@ export function appFor(
   })
   function targets(a: Action): string[] {
     if (a.type === 'batch') return a.changes.flatMap(targets)
-    return 'id' in a ? [a.id] : 'project' in a ? [a.project] : 'key' in a ? [a.key] : []
+    return 'id' in a ? [a.id] : 'project' in a && a.project ? [a.project] : 'key' in a ? [a.key] : []
   }
   api.post('/action', async (req, res) => {
     res.json(
@@ -378,9 +445,18 @@ export function appFor(
         const members = await tx.members()
         authorize(current.data, action, me, members)
         if (action.type === 'delete') {
-          const cover = current.data.issues.find((i) => i.id === action.id)?.cover
+          const entry = current.data.issues.find((i) => i.id === action.id)
+          for (const file of entry?.files ?? []) await tx.q.run('DELETE FROM images WHERE id=?', file.id)
+          const cover = entry?.cover
           if (cover && cover !== 'orbit') await tx.q.run('DELETE FROM images WHERE id=?', cover.id)
         }
+        // Establish the earliest reliable baseline when a legacy workspace is first edited.
+        for (const p of current.data.projects)
+          if (!p.sprints[0].started) {
+            p.sprints[0].started = Date.now()
+            for (const i of current.data.issues)
+              if (i.sprint === p.sprints[0].id) observe(i, p.sprints[0].started)
+          }
         apply(current.data, action, me, members)
         if (action.type === 'project' && policy.hardened)
           current.data.projects.at(-1)!.access = { defaultRole: 'none', grants: {} }
@@ -388,14 +464,16 @@ export function appFor(
         const ids =
           action.type === 'create'
             ? [current.data.issues[0].id]
-            : action.type === 'batch'
-              ? [
-                  ...action.changes.flatMap((a) => (a.type === 'update' ? [a.id] : [])),
-                  ...current.data.issues
-                    .slice(0, action.changes.filter((a) => a.type === 'create').length)
-                    .map((i) => i.id),
-                ]
-              : targets(action)
+            : action.type === 'import'
+              ? current.data.issues.slice(0, action.rows.length).map((i) => i.id)
+              : action.type === 'batch'
+                ? [
+                    ...action.changes.flatMap((a) => (a.type === 'update' ? [a.id] : [])),
+                    ...current.data.issues
+                      .slice(0, action.changes.filter((a) => a.type === 'create').length)
+                      .map((i) => i.id),
+                  ]
+                : targets(action)
         await tx.audit({
           actor: me.id,
           action: 'change.' + action.type,

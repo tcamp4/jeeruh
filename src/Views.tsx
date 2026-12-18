@@ -5,16 +5,33 @@ import { active, blockers, daysBetween, isoDay, points, ripple, shortDate } from
 import type { Issue } from '../shared/model.ts'
 import { Avatar, Spark, StatusMark, request, useApp } from './ui.tsx'
 import { IssueList } from './Board.tsx'
+import { ProjectSetup } from './ProjectSetup.tsx'
+import { Issues } from './Issues.tsx'
+import { Releases, Reports } from './Planning.tsx'
+import { RankArea } from './RankedList.tsx'
 import { Banner } from './Shell.tsx'
 
 function Backlog({ issues }: { issues: Issue[] }) {
-  const { project, open } = useApp()
+  const { project, open, data } = useApp()
   const [query, setQuery] = useState('')
   const matches = issues.filter((i) => (i.id + ' ' + i.title).toLowerCase().includes(query.toLowerCase()))
   return (
     <div className="page secondary">
       <div className="section-head backlog-head">
         <h2>Plan your sprint</h2>
+        {data.me.admin && (
+          <button className="button" onClick={() => open({ type: 'plan' })}>
+            <Plus size={15} />
+            Plan sprint
+          </button>
+        )}
+        <button
+          className="button"
+          disabled={project.role === 'viewer'}
+          onClick={() => open({ type: 'create', kind: 'Epic', backlog: true })}
+        >
+          Create epic
+        </button>
         <button className="button ask" onClick={() => open({ type: 'agent', prompt: 'Triage the backlog' })}>
           <Spark />
           Triage backlog
@@ -27,23 +44,41 @@ function Backlog({ issues }: { issues: Issue[] }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      {[false, true].map((backlog) => {
-        const list = matches.filter((i) => i.sprint === (backlog ? null : active(project).id))
-        return (
-          <section className="plan-group" key={String(backlog)}>
-            <div className="section-head">
-              <h3>{backlog ? 'Backlog' : active(project).name}</h3>
-              <span className="count">{list.length}</span>
-              <span className="hint">{points(list)} pts</span>
-              <button className="button small" onClick={() => open({ type: 'create', backlog })}>
-                <Plus size={16} />
-                Add issue
-              </button>
-            </div>
-            <IssueList issues={list} backlog={backlog} />
-          </section>
-        )
-      })}
+      <RankArea>
+        {[active(project), ...project.sprints.filter((s) => s.planned), null].map((sprint) => {
+          const backlog = !sprint
+          const list = matches.filter((i) => i.sprint === (sprint?.id ?? null))
+          return (
+            <section className="plan-group" data-plan-id={sprint?.id ?? ''} key={sprint?.id ?? 'backlog'}>
+              <div className="section-head">
+                <h3>{sprint?.name ?? 'Backlog'}</h3>
+                <span className="count">{list.length}</span>
+                <span className="hint">{points(list)} pts</span>
+                {sprint?.planned && (
+                  <>
+                    <span className="pill">Planned</span>
+                    {data.me.admin && (
+                      <button className="link" onClick={() => open({ type: 'plan', planId: sprint.id })}>
+                        Edit plan
+                      </button>
+                    )}
+                  </>
+                )}
+                <button
+                  className="button small"
+                  disabled={project.role === 'viewer'}
+                  onClick={() => open({ type: 'create', backlog, sprint: sprint?.id })}
+                >
+                  <Plus size={16} />
+                  Add issue
+                </button>
+              </div>
+              {sprint?.goal && <p className="plan-goal">{sprint.goal}</p>}
+              <IssueList issues={list} backlog={backlog} />
+            </section>
+          )
+        })}
+      </RankArea>
     </div>
   )
 }
@@ -316,6 +351,14 @@ export function Views({ refresh }: { refresh: () => Promise<void> }) {
   const sprint = projectIssues.filter((i) => i.sprint === active(project).id)
   const mine = data.issues.filter((i) => i.assignee === data.me.id)
   switch (page) {
+    case 'Issues':
+      return <Issues />
+    case 'Project setup':
+      return data.me.admin ? <ProjectSetup /> : <div className="empty">Owner access required.</div>
+    case 'Releases':
+      return <Releases issues={projectIssues} />
+    case 'Reports':
+      return <Reports issues={projectIssues} />
     case 'Backlog':
       return <Backlog issues={projectIssues} />
     case 'Timeline':

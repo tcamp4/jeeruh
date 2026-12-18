@@ -50,11 +50,11 @@ export function IssueLinks({ issue, draft, other, disabled, dirty, patch }: Prop
   }
   return (
     <div className="issue-links">
-      {issue && !issue.parent && (
+      {issue && (!issue.parent || other.find((i) => i.id === issue.parent)?.kind === 'Epic') && (
         <section>
           <div className="relation-title">
             <GitBranch size={15} />
-            Subtasks{' '}
+            {issue.kind === 'Epic' ? 'Child issues' : 'Subtasks'}{' '}
             <small>
               {children.filter((c) => c.status === 'Done').length} / {children.length}
             </small>
@@ -68,7 +68,7 @@ export function IssueLinks({ issue, draft, other, disabled, dirty, patch }: Prop
                 }}
               >
                 <Plus size={14} />
-                Add subtask
+                {issue.kind === 'Epic' ? 'Add child issue' : 'Add subtask'}
               </button>
             )}
           </div>

@@ -27,7 +27,7 @@ function ProjectForm({ edit }: { edit: boolean }) {
           )
           if (ok) {
             open(null)
-            if (!edit) navigate(key, 'Sprint board')
+            if (!edit) navigate(key, 'Board')
           }
         }}
       >
@@ -65,22 +65,40 @@ function ProjectForm({ edit }: { edit: boolean }) {
         <button disabled={busy} className="button primary">
           {edit ? 'Save project' : 'Create project'}
         </button>
+        {edit && (
+          <button type="button" className="link" onClick={() => navigate(key, 'Project setup')}>
+            Workflow, fields and automation
+          </button>
+        )}
       </form>
     </Modal>
   )
 }
 
-function SprintForm({ finish }: { finish: boolean }) {
+function SprintForm({ finish, plan, planId }: { finish: boolean; plan?: boolean; planId?: string }) {
   const { project, data, open, act, busy } = useApp()
   const [revision] = useState(data.revision)
   const sprint = active(project)
   const nextName = sprint.name.match(/\d+$/)
     ? sprint.name.replace(/\d+$/, (n) => String(Number(n) + 1))
     : 'Sprint ' + (project.sprints.length + 1)
-  const [name, setName] = useState(finish ? nextName : sprint.name)
-  const [start, setStart] = useState(finish ? isoDay() : sprint.start)
-  const [end, setEnd] = useState(finish ? isoDay(13) : sprint.end)
-  const title = finish ? 'Complete ' + sprint.name : 'Edit sprint'
+  const future = project.sprints.filter((s) => s.planned)
+  const planned = future.find((s) => s.id === planId)
+  const [next, choose] = useState(finish ? (future[0]?.id ?? '') : '')
+  const previous = future.at(-1) ?? sprint
+  const base = plan ? planned : finish ? future[0] : sprint
+  const [name, setName] = useState(base?.name ?? (plan && future.length ? '' : nextName))
+  const [start, setStart] = useState(base?.start ?? (plan ? isoDay(1, new Date(previous.end)) : isoDay()))
+  const [end, setEnd] = useState(base?.end ?? (plan ? isoDay(14, new Date(previous.end)) : isoDay(13)))
+  const [goal, setGoal] = useState(base?.goal ?? '')
+  const [backlog, setBacklog] = useState(false)
+  const title = plan
+    ? planned
+      ? 'Edit planned sprint'
+      : 'Plan sprint'
+    : finish
+      ? 'Complete ' + sprint.name
+      : 'Edit sprint'
   const carry = data.issues.filter((i) => i.sprint === sprint.id && i.status !== 'Done').length
   return (
     <Modal label={title}>
@@ -91,7 +109,16 @@ function SprintForm({ finish }: { finish: boolean }) {
           e.preventDefault()
           if (
             await act(
-              { type: 'sprint', finish, project: project.key, details: { name, start, end } },
+              plan
+                ? { type: 'plan', project: project.key, details: { name, start, end, goal }, planId }
+                : {
+                    type: 'sprint',
+                    finish,
+                    next: next || undefined,
+                    carryToBacklog: backlog,
+                    project: project.key,
+                    details: { name, start, end, goal },
+                  },
               undefined,
               revision,
             )
@@ -101,9 +128,46 @@ function SprintForm({ finish }: { finish: boolean }) {
       >
         {finish && (
           <p className="notice">
-            Completed issues will move to sprint history. The {carry} remaining issues will carry over to the
-            next sprint. This action is permanent.
+            Completed issues will move to sprint history. Choose where to move the {carry} unfinished issues.
+            Completing a sprint is permanent.
           </p>
+        )}
+        {finish && (
+          <>
+            {!!future.length && (
+              <label>
+                Start next
+                <select
+                  value={next}
+                  onChange={(e) => {
+                    const s = future.find((s) => s.id === e.target.value)
+                    choose(e.target.value)
+                    setName(s?.name ?? nextName)
+                    setGoal(s?.goal ?? '')
+                    setStart(s?.start ?? isoDay())
+                    setEnd(s?.end ?? isoDay(13))
+                  }}
+                >
+                  {future.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                  <option value="">Create a new sprint</option>
+                </select>
+              </label>
+            )}
+            <label>
+              Move unfinished issues to
+              <select
+                value={backlog ? 'backlog' : 'next'}
+                onChange={(e) => setBacklog(e.target.value === 'backlog')}
+              >
+                <option value="next">Next sprint</option>
+                <option value="backlog">Backlog</option>
+              </select>
+            </label>
+          </>
         )}
         <label>
           {finish ? 'Next sprint name' : 'Sprint name'}
@@ -113,6 +177,15 @@ function SprintForm({ finish }: { finish: boolean }) {
             maxLength={60}
             value={name}
             onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          Sprint goal
+          <textarea
+            placeholder="What should the team accomplish?"
+            value={goal}
+            maxLength={240}
+            onChange={(e) => setGoal(e.target.value)}
           />
         </label>
         <div className="date-fields">
@@ -131,7 +204,31 @@ function SprintForm({ finish }: { finish: boolean }) {
         <button disabled={busy || revision !== data.revision} className="button primary">
           {finish ? 'Complete and start next sprint' : 'Save sprint'}
         </button>
-        {!finish && (
+        {planned && !data.issues.some((i) => i.sprint === planned.id) && (
+          <button
+            type="button"
+            className="link error"
+            onClick={async () => {
+              if (
+                await act(
+                  {
+                    type: 'plan',
+                    project: project.key,
+                    planId,
+                    details: { name: planned.name, start: planned.start, end: planned.end },
+                    remove: true,
+                  },
+                  'Empty sprint removed',
+                  revision,
+                )
+              )
+                open(null)
+            }}
+          >
+            Remove empty sprint
+          </button>
+        )}
+        {!finish && !plan && (
           <button type="button" className="link" onClick={() => open({ type: 'finish' })}>
             Complete sprint
           </button>
@@ -364,7 +461,7 @@ function SearchPanel() {
         id: p.key,
         icon: <ProjectMark icon={p.icon} />,
         title: p.name,
-        run: () => navigate(p.key, 'Sprint board'),
+        run: () => navigate(p.key, 'Board'),
       })),
     ...data.issues
       .filter((i) => [i.id, i.title, i.description, ...i.labels].join(' ').toLowerCase().includes(term))
@@ -462,6 +559,8 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
     case 'project':
     case 'editProject':
       return <ProjectForm edit={panel.type === 'editProject'} />
+    case 'plan':
+      return <SprintForm finish={false} plan planId={panel.planId} />
     case 'sprint':
     case 'finish':
       return <SprintForm finish={panel.type === 'finish'} />
@@ -470,15 +569,19 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
         <Modal label="Sprint history" className="history">
           <ModalTitle>Sprint history</ModalTitle>
           <div className="pad stack">
-            {project.sprints.length === 1 && <p className="empty">Completed sprints will appear here.</p>}
-            {project.sprints.slice(1).map((s) => (
-              <div key={s.id}>
-                <h3>
-                  {s.name} · {shortDate(s.start)} – {shortDate(s.end)}
-                </h3>
-                <IssueList issues={data.issues.filter((i) => i.sprint === s.id)} />
-              </div>
-            ))}
+            {!project.sprints.some((s) => s.closed) && (
+              <p className="empty">Completed sprints will appear here.</p>
+            )}
+            {project.sprints
+              .filter((s) => s.closed)
+              .map((s) => (
+                <div key={s.id}>
+                  <h3>
+                    {s.name} · {shortDate(s.start)} – {shortDate(s.end)}
+                  </h3>
+                  <IssueList issues={data.issues.filter((i) => i.sprint === s.id)} />
+                </div>
+              ))}
           </div>
         </Modal>
       )

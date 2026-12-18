@@ -1,0 +1,6 @@
+Issue key,Issue id,Parent,Summary,Issue Type,Status,Description,Priority,Labels,Labels,Component/s,Fix Version/s,Custom field (Story Points),Original Estimate
+DEMO-10,100,,Account recovery,Epic,Open,Help people recover access without contacting support.,Medium,Identity,,Accounts,1.1,0,
+DEMO-11,101,100,"Add recovery codes, including regeneration",Story,In Progress,"Show a short list of one-time codes.
+Regenerating the list invalidates every old code.",High,Identity,Web,Accounts,1.1,5,10800
+DEMO-12,102,101,Test a used code,Sub-task,Open,Verify that a used code cannot open a second session.,Highest,Testing,,Accounts,1.1,2,3600
+DEMO-13,103,100,Prevent duplicate recovery messages,Bug,Resolved,Send one message per request.,Medium,Email,,Notifications,1.1,3,7200

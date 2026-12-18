@@ -9,7 +9,10 @@ import { protect } from '../server/privacy.ts'
 import { appFor } from '../server/api.ts'
 import { Store } from '../server/store.ts'
 import type { Model } from '../server/agent.ts'
-import { active, issueDefaults } from '../shared/model.ts'
+import { csvRows, previewCSV } from '../shared/csv.ts'
+import { search } from '../shared/search.ts'
+import { scopeAt, velocity, burndown } from '../shared/reports.ts'
+import { active, onBoard, issueDefaults, config, isoDay } from '../shared/model.ts'
 import type { Action, Snapshot } from '../shared/model.ts'
 
 async function listen(t: TestContext, server: Server) {
@@ -609,4 +612,339 @@ test('local model questions can only return text, even when a response resembles
   })
   assert.equal(response.data.answer, answer)
   assert.deepEqual(response.data.changes, [])
+})
+test('JQL combines grouped AND, OR, NOT, functions, nulls, dates and sorting without interpreting code', async (t) => {
+  const { read } = await fixture(t)
+  const s = await read()
+  const q = (text: string) => search(s, text)
+  assert.deepEqual(
+    q(
+      'project = ORB AND (assignee = currentUser() OR assignee IS EMPTY) AND NOT status = Done ORDER BY key ASC',
+    ).map((i) => i.id),
+    s.issues
+      .filter((i) => i.project === 'ORB' && (!i.assignee || i.assignee === s.me.id) && i.status !== 'Done')
+      .map((i) => i.id)
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true })),
+  )
+  assert.deepEqual(
+    q('sprint IN openSprints() AND status IN ("To do","In progress") AND priority NOT IN (Low)'),
+    s.issues.filter((i) => i.sprint && ['In progress', 'To do'].includes(i.status) && i.priority !== 'Low'),
+  )
+  assert.deepEqual(
+    q('due < startOfDay()'),
+    s.issues.filter((i) => i.due && i.due < isoDay()),
+  )
+  assert.equal(q('summary ~ "command palette" AND updated >= -7d')[0].id, 'ORB-142')
+  assert.equal(q('key = "ORB-142" OR key = ORB-141 AND type = Story').length, 1)
+  assert.equal(q('project = ORB ORDER BY priority DESC, points ASC')[0].priority, 'Urgent')
+  for (const invalid of [
+    'assignee =',
+    '(key = ORB-141',
+    'status = "In progress',
+    'priority = eval()',
+    'unknown = foo',
+    'constructor = x',
+    'project = ORB garbage',
+    'key IN ()',
+  ])
+    assert.throws(() => q(invalid))
+})
+
+test('Jira CSV import maps keys, repeated headers, parent IDs, labels, dates and quoted text in one revision', async (t) => {
+  const { read, write, post } = await fixture(t)
+  const s = await read()
+  const raw =
+    '\uFEFFIssue key,Issue id,Summary,Issue Type,Parent,Status,Assignee,Description,Labels,Labels,Due Date,Component/s,Fix Version/s,Original Estimate\r\n' +
+    'ABC-3,13,"Check, then ship",Sub-task,12,Open,,Steps,First,Second,03/Apr/26,API,June,5400\r\n' +
+    'ABC-2,12,=formula,Bug,11,QA,River,"first\n""other""",,,,,,\n' +
+    'ABC-1,11,Onboarding,Epic,,Open,,,,,,,,'
+  const base = previewCSV(raw, s.projects[0], s)
+  assert.equal(base.errors.length, 2)
+  const result = previewCSV(
+    raw,
+    s.projects[0],
+    s,
+    new Map([
+      ['s:QA', 'In review'],
+      ['u:River', s.me.id],
+    ]),
+  )
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(
+    result.rows.map((r) => r.key),
+    ['ABC-1', 'ABC-2', 'ABC-3'],
+  )
+  const action: Action = { type: 'import', project: 'ORB', rows: result.rows }
+  await write(s.revision, action)
+  const after = await read()
+  assert.equal(after.revision, s.revision + 1)
+  const [sub, bug, epic] = after.issues
+  assert.equal(sub.parent, bug.id)
+  assert.equal(bug.parent, epic.id)
+  assert.equal(epic.kind, 'Epic')
+  assert.equal(bug.description, 'first\n"other"')
+  assert.equal(bug.assignee, s.me.id)
+  assert.equal(sub.due, '2026-04-03')
+  assert.equal(sub.estimate, 90)
+  assert.deepEqual(sub.labels, ['First', 'Second'])
+  assert.ok(after.projects[0].versions?.some((v) => v.name === 'June'))
+  assert.deepEqual(search(after, 'component = API AND fixVersion = June AND source = ABC-3'), [sub])
+  await write(after.revision, action, 400)
+  assert.equal((await read()).revision, after.revision)
+  const csv = (await post('csv', { revision: after.revision, ids: [sub.id, bug.id] })).data.csv
+  const rows = csvRows(csv)
+  assert.equal(rows.length, 3)
+  assert.equal(rows[2][1], "'=formula")
+  assert.equal(rows[2][2], bug.description)
+  await post('csv', { revision: after.revision - 1, ids: [sub.id] }, '', 409)
+})
+
+test('CSV rejects unsafe or malformed rows and rolls back a failing batch including new versions', async (t) => {
+  const { read, write } = await fixture(t)
+  const s = await read()
+  const check = (text: string) => previewCSV(text, s.projects[0], s)
+  assert.throws(() => check('Issue key,Summary\nABC-1,"incomplete'))
+  assert.throws(() => check('Issue key,Summary,Parent\nABC-1,Alpha,ABC-2\nABC-2,Beta,ABC-1'))
+  assert.ok(check('Issue key,Summary,Security Level\nABC-1,Restricted,Staff').errors.length)
+  const rows = check(
+    'Issue key,Summary,Fix Version/s\nNEW-1,First,Test version\nNEW-2,Second,Next version',
+  ).rows
+  rows[1].parentKey = 'MISSING-1'
+  await write(s.revision, { type: 'import', project: 'ORB', rows }, 400)
+  assert.deepEqual(await read(), s)
+})
+
+test('transition rules apply to drag, update, atomic batches and agent previews, with typed fields and automation', async (t) => {
+  const { read, post, write } = await fixture(t)
+  const s = await read()
+  const setup = config(s.projects[0])
+  setup.columns.splice(2, 0, { name: 'Testing', limit: 2 })
+  setup.sequential = true
+  setup.checkDone = true
+  setup.rules = [
+    {
+      name: 'Route for testing',
+      enabled: true,
+      event: 'Transition',
+      to: 'Testing',
+      kind: '',
+      action: 'Add label',
+      value: 'QA',
+    },
+  ]
+  setup.fields = [{ id: 'f-risk', type: 'Number', name: 'Risk', required: false, options: [] }]
+  await write(s.revision, { type: 'configure', project: 'ORB', config: setup })
+  const run = async (a: Action, status = 200) => write((await read()).revision, a, status)
+  const id = 'ORB-142'
+  await run({ type: 'update', id, fields: { status: 'Done' } }, 400)
+  await run({ type: 'move', id, status: 'Testing', before: null }, 400)
+  await run({ type: 'update', id, fields: { custom: { 'f-risk': 'NaN' } } }, 400)
+  await post('ask', { project: 'ORB', prompt: 'Move ORB-142 to Done' }, '', 400)
+  await run(
+    {
+      type: 'batch',
+      changes: [
+        { type: 'update', id, fields: { title: 'Wrong' } },
+        { type: 'update', id, fields: { status: 'Invalid' } },
+      ],
+    },
+    400,
+  )
+  assert.notEqual((await read()).issues.find((i) => i.id === id)?.title, 'Wrong')
+  await run({ type: 'move', id, status: 'In progress', before: null })
+  await run({ type: 'update', id, fields: { status: 'Testing', custom: { 'f-risk': '8' } } })
+  const after = await read()
+  assert.deepEqual(
+    search(after, 'status = Testing AND labels = QA AND Risk >= 6').map((i) => i.id),
+    [id],
+  )
+  assert.ok(after.activity[0].changes?.includes('Automation · Route for testing'))
+  await run({ type: 'configure', project: 'ORB', config: config(s.projects[0]) }, 400)
+  await run({
+    type: 'update',
+    id,
+    fields: { status: 'In review', checklist: [{ text: 'Verify', done: false }] },
+  })
+  await run({ type: 'move', id, status: 'Done', before: null }, 400)
+  await run({ type: 'update', id, fields: { status: 'Done', checklist: [{ text: 'Verify', done: true }] } })
+})
+
+test('future sprint starts with the planned work, optional backlog return and historical observations', async (t) => {
+  const { read, write } = await fixture(t)
+  const s = await read(),
+    project = 'ORB'
+  const run = async (a: Action, status = 200) => write((await read()).revision, a, status)
+  const details = { name: 'June', goal: 'Improve quality', start: isoDay(1), end: isoDay(15) }
+  await run({ type: 'plan', project, details })
+  const future = (await read()).projects[0].sprints.find((s) => s.planned)!
+  await run({ type: 'update', id: 'ORB-142', fields: { sprint: future.id, points: 5 } })
+  await run({ type: 'plan', project, details, planId: future.id, remove: true }, 400)
+  await run({ type: 'sprint', project, finish: true, details, next: future.id, carryToBacklog: true })
+  const next = await read()
+  assert.equal(active(next.projects[0]).id, future.id)
+  assert.equal(next.issues.find((i) => i.id === 'ORB-141')?.sprint, null)
+  assert.equal(next.issues.find((i) => i.id === 'ORB-124')?.sprint, active(s.projects[0]).id)
+  const current = active(next.projects[0])
+  assert.equal(velocity(current, next.issues).committed, 5)
+  await run({ type: 'update', id: 'ORB-142', fields: { points: 8, status: 'Done' } })
+  const later = await read()
+  assert.equal(velocity(current, later.issues).completed, 8)
+  assert.equal(scopeAt(current, later.issues, current.started!).total, 5)
+  assert.equal(burndown(current, later.issues).at(-1)?.remaining, 0)
+})
+
+test('private filters, epic descendants, configuration, imports, CSV and releases respect access', async (t) => {
+  const { post, read } = await fixture(t, false)
+  const owner = (await post('register', account)).cookie
+  const invite = (await post('invite', {}, owner)).data.token
+  const guest = (await post('register', { ...account, email: 'guest@example.test', name: 'Guest', invite }))
+    .cookie
+  const s = await read(owner)
+  const project = s.projects[0].key
+  const run = async (cookie: string, a: Action, status = 200) =>
+    post('action', { revision: (await read(owner)).revision, action: a }, cookie, status)
+  const filter = { type: 'filter' as const, name: 'Private', query: 'summary ~ "sensitive"' }
+  await run(guest, filter)
+  assert.equal((await read(owner)).filters?.length, 0)
+  assert.equal((await read(guest)).filters?.length, 1)
+  await run(guest, { ...filter, project }, 403)
+  await run(owner, { ...filter, name: 'Team', project, query: 'status != Done' })
+  assert.equal((await read(guest)).filters?.length, 2)
+  assert.doesNotMatch(JSON.stringify((await read(owner)).filters), /sensitive/)
+  const setup = config(s.projects[0])
+  setup.rules = [
+    {
+      name: 'Assign guest',
+      event: 'Created',
+      kind: '',
+      to: '',
+      enabled: true,
+      action: 'Assign to',
+      value: (await read(guest)).me.id,
+    },
+  ]
+  await run(guest, { type: 'configure', project, config: setup }, 403)
+  await run(owner, { type: 'configure', project, config: setup })
+  const fields = { ...issueDefaults(null), title: 'Internal work' }
+  await run(guest, { type: 'import', project, rows: [{ key: 'IN-2', fields }] }, 403)
+  await run(owner, { type: 'create', project, fields: { ...fields, kind: 'Epic', restrictedTo: [s.me.id] } })
+  await run(owner, { type: 'create', project, fields: { ...fields, parent: 'PRJ-1' } })
+  await run(owner, { type: 'create', project, fields: { ...fields, parent: 'PRJ-2' } })
+  assert.equal((await read(owner)).issues[0].assignee, null)
+  await run(owner, { type: 'create', project, fields: { ...fields, parent: 'PRJ-3' } }, 400)
+  assert.equal((await read(guest)).issues.length, 0)
+  await run(guest, { type: 'update', id: 'PRJ-3', fields: { priority: 'High' } }, 404)
+  await post('csv', { ids: ['PRJ-3'], revision: (await read(owner)).revision }, guest, 403)
+  const v = {
+    type: 'version' as const,
+    project,
+    name: 'July',
+    date: null,
+    notes: '',
+    released: true,
+    create: true,
+  }
+  await run(guest, v, 403)
+  await run(owner, v)
+  await run(owner, { type: 'update', id: 'PRJ-2', fields: { version: 'July' } }, 400)
+  await run(owner, { ...v, create: false, released: false })
+  await run(owner, { type: 'update', id: 'PRJ-2', fields: { version: 'July' } })
+  await run(owner, { type: 'access', project, access: { defaultRole: 'none', grants: {} } })
+  assert.equal((await read(guest)).filters?.length, 1)
+})
+test('board defaults preserve the sprint and Kanban drops rank across active and backlog items', async (t) => {
+  const { read, write } = await fixture(t)
+  const start = await read()
+  const p = start.projects[0]
+  const ids = (s: Snapshot, kanban: boolean) =>
+    s.issues.filter((i) => onBoard(s.projects[0], i, kanban) && i.status === 'To do').map((i) => i.id)
+  const inSprint = ids(start, false)
+  const all = ids(start, true)
+  assert.ok(all.length > inSprint.length)
+  await write(start.revision, {
+    type: 'configure',
+    project: p.key,
+    config: { ...config(p), board: 'Kanban' },
+  })
+  const board = await read()
+  assert.equal(board.projects[0].config?.board, 'Kanban')
+  assert.deepEqual(ids(board, true), all)
+  assert.deepEqual(ids(board, false), inSprint)
+  const [id, ...rest] = all
+  const drop = { type: 'move' as const, id, status: 'To do', kanban: true, before: null }
+  await write(board.revision, drop)
+  const after = await read()
+  assert.deepEqual(ids(after, true), [...rest, id])
+  assert.deepEqual(ids(after, false), [...inSprint.slice(1), id])
+  assert.equal(after.issues.find((i) => i.id === id)?.sprint, active(p).id)
+  await write(after.revision, { ...drop, before: all.at(-1)!, kanban: false }, 400)
+  await write(after.revision, { ...drop, before: all.at(-1)! })
+  assert.equal(ids(await read(), true).at(-2), id)
+})
+
+test('list ranks survive a reload, reject stale and cross-project drops, and transfer between sprint and backlog', async (t) => {
+  const { read, write } = await fixture(t)
+  const s = await read()
+  const rank = { type: 'rank' as const, id: 'ORB-142', anchor: 'ORB-141', after: true }
+  await write(s.revision, rank)
+  await write(s.revision, rank, 409)
+  const ordered = await read()
+  const ids = ordered.issues.map((i) => i.id)
+  assert.equal(ids.indexOf('ORB-142'), ids.indexOf('ORB-141') + 1)
+  await write(ordered.revision, { ...rank, anchor: 'NVA-35' }, 400)
+  await write(ordered.revision, { ...rank, sprint: null }, 400)
+  assert.deepEqual(await read(), ordered)
+  await write(ordered.revision, { ...rank, anchor: null, sprint: null })
+  const moved = await read()
+  assert.equal(moved.issues.find((i) => i.id === rank.id)?.sprint, null)
+  await write(moved.revision, { ...rank, after: false, sprint: active(moved.projects[0]).id })
+  assert.deepEqual(
+    (await read()).issues.map((i) => i.id),
+    s.issues.map((i) => i.id),
+  )
+})
+test('supporting files are bound to their issue, download only, and removed with the issue', async (t) => {
+  const { read, post, base } = await fixture(t, false)
+  const owner = (await post('register', account)).cookie
+  const invite = (await post('invite', {}, owner)).data.token
+  const member = (
+    await post('register', { ...account, name: 'Tester', email: 'tester@example.test', invite })
+  ).cookie
+  const s = await read(owner)
+  const create = {
+    type: 'create',
+    project: 'PRJ',
+    fields: { ...issueDefaults(null), title: 'Report', restrictedTo: [s.me.id] },
+  }
+  await post('action', { revision: s.revision, action: create }, owner)
+  const rev = (await read(owner)).revision
+  const upload = (name: string, text: string, revision = rev, cookie = owner) => {
+    const body = new FormData()
+    body.append('file', new File([text], name))
+    return fetch(base + '/api/files?issue=PRJ-1&revision=' + revision, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-Vira': '1' },
+      body,
+    })
+  }
+  assert.equal((await upload('test.log', 'example', rev, member)).status, 404)
+  assert.equal((await upload('report.pdf', 'not-a-pdf')).status, 400)
+  assert.equal((await upload('report.html', 'test')).status, 400)
+  assert.equal((await upload('report.txt', 'ok')).status, 200)
+  assert.equal((await upload('report.txt', 'oops')).status, 409)
+  assert.equal((await upload('trace.log', 'log', rev + 1)).status, 200)
+  const row = (await read(owner)).issues[0]
+  const files = row.files!
+  assert.equal(files.length, 2)
+  const get = (n: number, cookie: string) =>
+    fetch(base + '/api/files/' + files[n].id, { headers: { Cookie: cookie } })
+  assert.equal((await get(0, member)).status, 404)
+  const file = await get(0, owner)
+  assert.match(file.headers.get('content-disposition') ?? '', /^attachment/)
+  assert.equal(file.headers.get('content-type'), 'application/octet-stream')
+  assert.equal(await file.text(), 'ok')
+  await post('files?issue=PRJ-1&revision=' + (rev + 2), { remove: files[0].id }, owner)
+  assert.equal((await get(0, owner)).status, 404)
+  await post('action', { revision: rev + 3, action: { type: 'delete', id: row.id } }, owner)
+  assert.equal((await get(1, owner)).status, 404)
 })

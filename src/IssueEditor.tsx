@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Copy,
+  Paperclip,
   ImagePlus,
   Trash2,
   X,
@@ -23,7 +24,9 @@ import {
   issueDefaults,
   kinds,
   priorities,
-  statuses,
+  stages,
+  config,
+  isClosed,
   duration,
   parseDuration,
 } from '../shared/model.ts'
@@ -49,6 +52,9 @@ function values(issue: Issue): IssueFields {
     due,
     blockedBy,
     restrictedTo,
+    component,
+    version,
+    custom,
     checklist,
   } = issue
   return {
@@ -68,6 +74,9 @@ function values(issue: Issue): IssueFields {
     due,
     blockedBy,
     restrictedTo,
+    component,
+    version,
+    custom,
     checklist,
   }
 }
@@ -189,6 +198,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
       return {
         ...values(source),
         title: ('Copy of ' + source.title).slice(0, 200),
+        version: current.versions?.some((v) => v.name === source.version && v.released) ? '' : source.version,
         status: 'To do',
         assignee: null,
         due: null,
@@ -199,7 +209,17 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
       }
     if (panel.type === 'create')
       return {
-        ...issueDefaults(parent ? parent.sprint : panel.backlog ? null : sprint.id, panel.status),
+        ...issueDefaults(
+          parent ? parent.sprint : (panel.sprint ?? (panel.backlog ? null : sprint.id)),
+          panel.status,
+        ),
+        version:
+          panel.version ??
+          (current.versions?.some((v) => v.name === parent?.version && !v.released)
+            ? parent?.version
+            : undefined),
+        component: parent?.component,
+        kind: panel.kind ?? 'Task',
         parent: parent?.id,
         due: panel.due ?? null,
         assignee: page === 'My issues' ? data.me.id : null,
@@ -209,11 +229,13 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
   const [confirm, setConfirm] = useState<'delete' | 'discard' | null>(null)
   const [labelText, setLabelText] = useState(draft.labels.join(', '))
   const [estimate, setEstimate] = useState(draft.estimate ? duration(draft.estimate) : '')
+  const [files, setFiles] = useState<File[]>([])
+  const [removeFile, setRemoveFile] = useState('')
   const [image, setImage] = useState<File>()
   const [serial, setSerial] = useState(0)
   const [another, setAnother] = useState(false)
   const viewer = current.role === 'viewer'
-  const closed = viewer || (!!issue?.sprint && issue.sprint !== sprint.id)
+  const closed = viewer || isClosed(current, issue?.sprint ?? null)
   const available = data.members.filter(
     (m) => m.admin || (current.access?.grants[m.id] ?? current.access?.defaultRole) !== 'none',
   )
@@ -241,7 +263,11 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
         draft.checklist.length ||
         draft.links?.length ||
         draft.blockedBy.length ||
+        draft.component ||
+        draft.version ||
+        Object.keys(draft.custom ?? {}).length ||
         image ||
+        files.length ||
         labelText ||
         estimate
       )
@@ -263,12 +289,13 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
     if (labels.length > 5 || labels.some((l) => l.length > 24))
       return notify('Use up to five labels, each 24 characters or fewer.')
     const ok = issue
-      ? await act({ type: 'update', id: issue.id, fields })
+      ? await act({ type: 'update', id: issue.id, fields: { ...fields, estimate: minutes ?? 0 } })
       : await mutate(
           'action',
           { revision: data.revision, action: { type: 'create', project: target, fields } },
           undefined,
           image,
+          files,
         )
     if (!ok) return
     if (!issue && another) {
@@ -277,9 +304,13 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
       return
     }
     open(null)
-    if (!issue && target !== project.key) navigate(target, draft.sprint ? 'Sprint board' : 'Backlog')
+    if (!issue && target !== project.key) navigate(target, draft.sprint ? 'Board' : 'Backlog')
     if (!issue && parent) open({ type: 'issue', id: parent.id })
-    notify(issue ? 'Changes saved' : 'Issue created in ' + (draft.sprint ? sprint.name : 'backlog'))
+    notify(
+      issue
+        ? 'Changes saved'
+        : 'Issue created in ' + (current.sprints.find((s) => s.id === draft.sprint)?.name ?? 'backlog'),
+    )
   }
   function template(kind: keyof typeof templates) {
     if (!kind) return
@@ -377,7 +408,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   className="link issue-agent"
                   disabled={dirty}
                   onClick={() => {
-                    navigate(current.key, 'Sprint board')
+                    navigate(current.key, 'Board')
                     open({ type: 'agent', prompt: 'What depends on ' + issue.id + '?' })
                   }}
                 >
@@ -390,7 +421,13 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
             <>
               <h2>
                 <ProjectMark icon={current.icon} />
-                {parent ? 'Create subtask' : source ? 'Clone issue' : 'Create issue'}
+                {parent?.kind === 'Epic'
+                  ? 'Create child issue'
+                  : parent
+                    ? 'Create subtask'
+                    : source
+                      ? 'Clone issue'
+                      : 'Create issue'}
               </h2>
               <div className="template-select">
                 <ClipboardList size={15} />
@@ -508,6 +545,103 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                 />
               </label>
             )}
+            <div className="issue-files">
+              {issue?.files?.map((f) => (
+                <div className="document-row" key={f.id}>
+                  <Paperclip size={14} />
+                  <a download={f.name} href={'/api/files/' + f.id}>
+                    {f.name}
+                  </a>
+                  <span>{Math.ceil(f.size / 1024)} KB</span>
+                  {!closed &&
+                    !stale &&
+                    (data.me.admin || data.me.id === f.author) &&
+                    (removeFile === f.id ? (
+                      <>
+                        <button type="button" className="link" onClick={() => setRemoveFile('')}>
+                          Keep
+                        </button>
+                        <button
+                          type="button"
+                          className="link error"
+                          disabled={busy}
+                          onClick={() =>
+                            void mutate(
+                              'files?issue=' + issue.id + '&revision=' + data.revision,
+                              { remove: f.id },
+                              'File removed',
+                            )
+                          }
+                        >
+                          Remove
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="icon"
+                        type="button"
+                        aria-label={'Remove ' + f.name}
+                        onClick={() => setRemoveFile(f.id)}
+                      >
+                        <X size={14} />
+                      </button>
+                    ))}
+                </div>
+              ))}
+              {files.map((f, n) => (
+                <div className="document-row" key={n}>
+                  <Paperclip size={14} />
+                  <b>{f.name}</b>
+                  <span>{Math.ceil(f.size / 1024)} KB</span>
+                  <button
+                    className="icon"
+                    type="button"
+                    aria-label={'Remove ' + f.name}
+                    onClick={() => setFiles(files.filter((_, i) => n !== i))}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+              {!closed && !stale && (issue?.files?.length ?? files.length) < 10 && (
+                <label className="upload">
+                  <Paperclip size={15} />
+                  Attach {issue ? 'file' : 'files'}
+                  <span>PDF, TXT, LOG or images · 4 MB each</span>
+                  <input
+                    disabled={busy}
+                    type="file"
+                    multiple={!issue}
+                    aria-label="Attach files"
+                    accept=".pdf,.log,.txt,.png,.jpg,.jpeg,.webp"
+                    onChange={async (e) => {
+                      const chosen = [...(e.target.files ?? [])]
+                      e.target.value = ''
+                      if (!chosen.length) return
+                      if (files.length + chosen.length > 10) return notify('Attach up to ten files.')
+                      if (
+                        chosen.some(
+                          (f) =>
+                            !f.size || f.size > 4194304 || !/[.](pdf|txt|log|png|jpe?g|webp)$/i.test(f.name),
+                        )
+                      )
+                        return notify('Use PDF, text, log, PNG, JPEG or WebP files up to 4 MB each.')
+                      if (!issue) {
+                        setFiles([...files, ...chosen])
+                        return
+                      }
+                      const form = new FormData()
+                      form.set('file', chosen[0])
+                      await mutate(
+                        'files?issue=' + issue.id + '&revision=' + data.revision,
+                        form,
+                        'File attached',
+                      )
+                    }}
+                  />
+                </label>
+              )}
+            </div>
             <IssueLinks
               issue={issue}
               draft={draft}
@@ -536,6 +670,10 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                         setTarget(selected.key)
                         patch({
                           parent: undefined,
+                          status: 'To do',
+                          component: '',
+                          version: '',
+                          custom: {},
                           links: undefined,
                           blockedBy: [],
                           restrictedTo: undefined,
@@ -559,11 +697,18 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                 Type
                 <select
                   value={draft.kind}
-                  onChange={(e) => patch({ kind: e.target.value as IssueFields['kind'] })}
+                  onChange={(e) =>
+                    patch({
+                      kind: e.target.value as IssueFields['kind'],
+                      parent: e.target.value === 'Epic' ? undefined : draft.parent,
+                    })
+                  }
                 >
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
+                  {kinds
+                    .filter((k) => k !== 'Epic' || !(parent || issue?.parent))
+                    .map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
                 </select>
               </label>
               <label>
@@ -572,7 +717,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   value={draft.status}
                   onChange={(e) => patch({ status: e.target.value as IssueFields['status'] })}
                 >
-                  {statuses.map((k) => (
+                  {stages(current).map((k) => (
                     <option key={k}>{k}</option>
                   ))}
                 </select>
@@ -629,7 +774,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                     ))}
                 </select>
               </label>
-              {!issue && !parent && !source && (
+              {!issue && !parent && !source && draft.kind !== 'Epic' && (
                 <label>
                   Parent
                   <select
@@ -638,7 +783,11 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   >
                     <option value="">None</option>
                     {others
-                      .filter((i) => !i.parent && (!i.sprint || i.sprint === sprint.id))
+                      .filter(
+                        (i) =>
+                          (!i.parent || others.some((p) => p.id === i.parent && p.kind === 'Epic')) &&
+                          !isClosed(current, i.sprint),
+                      )
                       .map((i) => (
                         <option key={i.id} value={i.id}>
                           {i.id} · {i.title}
@@ -684,6 +833,65 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                 />
               </label>
               {!!labels.length && <Labels labels={labels} />}
+              {!!config(current).components.length && (
+                <label>
+                  Component
+                  <select
+                    value={draft.component ?? ''}
+                    onChange={(e) => patch({ component: e.target.value })}
+                  >
+                    <option value="">None</option>
+                    {config(current).components.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!!current.versions?.length && (
+                <label>
+                  Fix version
+                  <select value={draft.version ?? ''} onChange={(e) => patch({ version: e.target.value })}>
+                    <option value="">None</option>
+                    {current.versions
+                      .filter((v) => !v.released || v.name === draft.version)
+                      .map((v) => (
+                        <option key={v.name}>{v.name}</option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              {config(current).fields.map((f) => {
+                const value = draft.custom?.[f.id] ?? ''
+                const set = (v: string) => patch({ custom: { ...draft.custom, [f.id]: v } })
+                return (
+                  <label key={f.id}>
+                    {f.name}
+                    {f.required ? ' *' : ''}
+                    {f.type === 'Select' ? (
+                      <select required={f.required} value={value} onChange={(e) => set(e.target.value)}>
+                        <option value="">Select…</option>
+                        {f.options.map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        required={f.required}
+                        type={f.type.toLowerCase()}
+                        step={f.type === 'Number' ? 'any' : undefined}
+                        maxLength={300}
+                        value={value}
+                        onChange={(e) => set(e.target.value)}
+                      />
+                    )}
+                  </label>
+                )
+              })}
+              {issue?.sourceKey && (
+                <label>
+                  Imported from<b>{issue.sourceKey}</b>
+                </label>
+              )}
               {data.me.admin && (
                 <div className="visibility">
                   <label className="check">
@@ -779,7 +987,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   <Trash2 />
                 </button>
               )}
-              {!issue && !parent && !source && (
+              {!issue && !parent && !source && draft.kind !== 'Epic' && (
                 <label className="check create-another">
                   <input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} />
                   Create another
@@ -796,7 +1004,13 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   title="Save with ⌘ / Ctrl + Enter"
                 >
                   <Check size={16} />
-                  {issue ? 'Save changes' : parent ? 'Create subtask' : 'Create issue'}
+                  {issue
+                    ? 'Save changes'
+                    : parent?.kind === 'Epic'
+                      ? 'Create child issue'
+                      : parent
+                        ? 'Create subtask'
+                        : 'Create issue'}
                 </button>
               )}
             </>
