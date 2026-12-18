@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jeeruh.fly.dev">Website</a> &nbsp;·&nbsp;
+  <a href="https://jeeruh.com">Website</a> &nbsp;·&nbsp;
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
   <a href="#models-and-keys">LiteLLM &amp; keys</a> &nbsp;·&nbsp;
   <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
