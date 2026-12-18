@@ -7,36 +7,39 @@ import { settings } from '../server/security.ts'
 
 const sso = {
   issuer: 'https://id.hospital.test/realms/staff',
-  client: 'vira',
+  client: 'jeeruh',
   clientSecret: 'test-client',
-  group: '/vira',
+  group: '/jeeruh',
   acr: '2',
   owner: 'owner-sub',
-  origin: 'https://vira.hospital.test',
+  origin: 'https://jeeruh.hospital.test',
 }
 const claims = {
   email: 'staff@example.test',
   email_verified: true,
   name: 'Test',
-  groups: ['/vira'],
+  groups: ['/jeeruh'],
   acr: '2',
   sub: 'owner-sub',
 }
 test('OIDC requires a verified identity, explicit group, approved issuer and MFA assurance', () => {
   const auth = {
-    VIRA_AIR_GAP: 'true',
-    VIRA_AUTH: 'oidc',
-    VIRA_REQUIRE_MFA: 'true',
-    VIRA_OIDC_ISSUER: sso.issuer,
-    VIRA_OIDC_CLIENT_ID: sso.client,
-    VIRA_OIDC_CLIENT_SECRET: sso.clientSecret,
-    VIRA_ORIGIN: sso.origin,
-    VIRA_OWNER_SUB: sso.owner,
-    VIRA_OIDC_GROUP: sso.group,
-    VIRA_OIDC_ACR: sso.acr,
+    JEERUH_AIR_GAP: 'true',
+    JEERUH_AUTH: 'oidc',
+    JEERUH_REQUIRE_MFA: 'true',
+    JEERUH_OIDC_ISSUER: sso.issuer,
+    JEERUH_OIDC_CLIENT_ID: sso.client,
+    JEERUH_OIDC_CLIENT_SECRET: sso.clientSecret,
+    JEERUH_ORIGIN: sso.origin,
+    JEERUH_OWNER_SUB: sso.owner,
+    JEERUH_OIDC_GROUP: sso.group,
+    JEERUH_OIDC_ACR: sso.acr,
   }
   assert.throws(() => settings(auth))
-  assert.deepEqual(settings({ ...auth, VIRA_IDP_ALLOWED_ORIGIN: 'https://id.hospital.test' }).policy.sso, sso)
+  assert.deepEqual(
+    settings({ ...auth, JEERUH_IDP_ALLOWED_ORIGIN: 'https://id.hospital.test' }).policy.sso,
+    sso,
+  )
   for (const invalid of [
     { groups: [] },
     { email_verified: false },

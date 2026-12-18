@@ -148,7 +148,7 @@ function ImportDialog({ close, done }: { close: Close; done: Close }) {
                 ))}
               </div>
               <p className="hint">
-                New backlog issues get Vira IDs. Original keys stay searchable. New components and versions
+                New backlog issues get Jeeruh IDs. Original keys stay searchable. New components and versions
                 are created as needed. Creation rules run on import. Comments, attachments, sprint history and
                 permissions are excluded.
               </p>
@@ -373,7 +373,7 @@ export function Issues() {
       })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-      a.download = 'vira-issues-' + isoDay() + '.csv'
+      a.download = 'jeeruh-issues-' + isoDay() + '.csv'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) {

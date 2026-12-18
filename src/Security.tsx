@@ -201,7 +201,9 @@ export function SecurityPanel() {
           <button
             disabled={!report}
             className="button small"
-            onClick={() => void download('audit?export=1', 'vira-audit.json').catch((e) => notify(e.message))}
+            onClick={() =>
+              void download('audit?export=1', 'jeeruh-audit.json').catch((e) => notify(e.message))
+            }
           >
             <Download size={15} />
             Export signed log

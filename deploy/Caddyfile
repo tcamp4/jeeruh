@@ -8,5 +8,5 @@
 :8443 {
   tls /run/secrets/cert /run/secrets/cert-key
   header Strict-Transport-Security "max-age=31536000"
-  reverse_proxy vira:3000
+  reverse_proxy jeeruh:3000
 }

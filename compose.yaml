@@ -1,15 +1,15 @@
 services:
-  vira:
+  jeeruh:
     build: .
     restart: unless-stopped
     ports:
-      - "${VIRA_BIND:-127.0.0.1}:${VIRA_PORT:-3000}:3000"
+      - "${JEERUH_BIND:-${VIRA_BIND:-127.0.0.1}}:${JEERUH_PORT:-${VIRA_PORT:-3000}}:3000"
     environment:
-      VIRA_SECURE_COOKIE: ${VIRA_SECURE_COOKIE:-false}
-      VIRA_AI_URL: ${VIRA_AI_URL:-}
-      VIRA_AI_MODEL: ${VIRA_AI_MODEL:-}
-      VIRA_AI_PRIVACY: ${VIRA_AI_PRIVACY:-redact}
-      VIRA_AI_KEY: ${VIRA_AI_KEY:-}
+      JEERUH_SECURE_COOKIE: ${JEERUH_SECURE_COOKIE:-${VIRA_SECURE_COOKIE:-false}}
+      JEERUH_AI_URL: ${JEERUH_AI_URL:-${VIRA_AI_URL:-}}
+      JEERUH_AI_MODEL: ${JEERUH_AI_MODEL:-${VIRA_AI_MODEL:-}}
+      JEERUH_AI_PRIVACY: ${JEERUH_AI_PRIVACY:-${VIRA_AI_PRIVACY:-redact}}
+      JEERUH_AI_KEY: ${JEERUH_AI_KEY:-${VIRA_AI_KEY:-}}
     volumes:
       - vira-data:/data
     read_only: true

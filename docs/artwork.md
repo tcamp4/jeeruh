@@ -1,6 +1,6 @@
-# Vira artwork
+# Jeeruh artwork
 
-The original demo art was generated with the built-in image generation tool and encoded as WebP. The portraits depict fictional people. The mark in [public/vira.svg](../public/vira.svg) is a custom vector. The app serves all art, fonts, and icons locally. Font and component notices are in [public/third-party.txt](../public/third-party.txt).
+The original demo art was generated with the built-in image generation tool and encoded as WebP. The portraits depict fictional people. The mark in [public/jeeruh.svg](../public/jeeruh.svg) is a custom vector. The app serves all art, fonts, and icons locally. Font and component notices are in [public/third-party.txt](../public/third-party.txt).
 
 ## Demo avatars
 

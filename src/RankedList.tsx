@@ -148,7 +148,7 @@ export function RankArea({
             return
           }
           e.dataTransfer.effectAllowed = 'move'
-          e.dataTransfer.setData('application/x-vira-rank', 'move')
+          e.dataTransfer.setData('application/x-jeeruh-rank', 'move')
         }}
         onDragOver={(e) => {
           if (!drag.current) return

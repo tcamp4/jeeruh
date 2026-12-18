@@ -6,11 +6,12 @@ import { createHmac } from 'node:crypto'
 import assert from 'node:assert/strict'
 
 const [file, prior] = process.argv.slice(2)
-if (!file || !process.env.VIRA_AUDIT_KEY_FILE) {
-  console.error('Usage: VIRA_AUDIT_KEY_FILE=/path/to/key node scripts/verify-audit.mjs export.json [previous-checkpoint.json]')
+const keyFile = process.env.JEERUH_AUDIT_KEY_FILE || process.env.VIRA_AUDIT_KEY_FILE
+if (!file || !keyFile) {
+  console.error('Usage: JEERUH_AUDIT_KEY_FILE=/path/to/key node scripts/verify-audit.mjs export.json [previous-checkpoint.json]')
   process.exit(2)
 }
-const key = readFileSync(process.env.VIRA_AUDIT_KEY_FILE, 'utf8').trim()
+const key = readFileSync(keyFile, 'utf8').trim()
 assert.match(key, /^[a-fA-F0-9]{64}$/, 'Expected a 32-byte hex key')
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const { records, count, head } = json(file)

@@ -410,19 +410,19 @@ function Settings() {
         <SecurityLinks />
         <h3>
           <Spark />
-          Vira AI
+          Jeeruh AI
         </h3>
         {data.model ? (
           <p className="hint">
-            Configured for {data.model}. Asking Vira sends the current project context and recent chat to the
-            configured model.
+            Configured for {data.model}. Asking Jeeruh sends the current project context and recent chat to
+            the configured model.
           </p>
         ) : (
           <p className="hint">
-            Vira learns from similar issues to suggest backlog owners and labels. Local rules handle sprint
-            summaries, dependency tracing and edits. For open-ended requests, set <code>VIRA_AI_URL</code> and{' '}
-            <code>VIRA_AI_MODEL</code> in the server environment and restart. Use a private OpenAI-compatible
-            endpoint to keep prompts on your infrastructure.
+            Jeeruh learns from similar issues to suggest backlog owners and labels. Local rules handle sprint
+            summaries, dependency tracing and edits. For open-ended requests, set <code>JEERUH_AI_URL</code>{' '}
+            and <code>JEERUH_AI_MODEL</code> in the server environment and restart. Use a private
+            OpenAI-compatible endpoint to keep prompts on your infrastructure.
           </p>
         )}
         <div className="divider" />
@@ -436,7 +436,7 @@ function Settings() {
             <button
               className="button"
               onClick={() =>
-                void download('export', 'vira-' + isoDay() + '.json').catch((e) => notify(e.message))
+                void download('export', 'jeeruh-' + isoDay() + '.json').catch((e) => notify(e.message))
               }
             >
               <Download size={16} />

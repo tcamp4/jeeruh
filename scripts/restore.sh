@@ -33,4 +33,4 @@ compose run --rm -T --no-deps \
   -v "$PWD/private/keys/postgres:/run/secrets/postgres:ro" \
   -v "$work/identity:/run/secrets/identity:ro" \
   -v "$work/archive:/restore/dump.age:ro" backup restore
-echo 'Restored. Start Vira with the recovery project name and original data and audit keys.'
+echo 'Restored. Start Jeeruh with the recovery project name and original data and audit keys.'

@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Service
-metadata: {name: model, namespace: vira}
+metadata: {name: model, namespace: jeeruh}
 spec:
   selector: {app: model}
   ports: [{name: http, port: 8080}]
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: model, namespace: vira}
+metadata: {name: model, namespace: jeeruh}
 spec:
   replicas: 1
   strategy: {type: Recreate}
@@ -28,7 +28,7 @@ spec:
           configMap: {name: model-digest}
       initContainers:
         - name: verify
-          image: vira-postgres:0.4.0
+          image: jeeruh-postgres:0.4.1
           imagePullPolicy: Never
           command: [sha256sum, -c, /approved/sha256sum]
           securityContext: &restricted
@@ -40,9 +40,9 @@ spec:
             - {name: checksum, mountPath: /approved, readOnly: true}
       containers:
         - name: model
-          image: vira-model:0.4.0
+          image: jeeruh-model:0.4.1
           imagePullPolicy: Never
-          args: [-m, /weights/model.gguf, --alias, vira-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
+          args: [-m, /weights/model.gguf, --alias, jeeruh-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
           securityContext: *restricted
           volumeMounts: [{name: weights, mountPath: /weights, readOnly: true}]
           ports: [{containerPort: 8080}]
@@ -55,20 +55,20 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: vira, namespace: vira}
+metadata: {name: jeeruh, namespace: jeeruh}
 spec:
-  selector: {app: vira}
+  selector: {app: jeeruh}
   ports: [{name: http, port: 3000}]
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: vira, namespace: vira}
+metadata: {name: jeeruh, namespace: jeeruh}
 spec:
   replicas: 1
   strategy: {type: Recreate}
-  selector: {matchLabels: {app: vira}}
+  selector: {matchLabels: {app: jeeruh}}
   template:
-    metadata: {labels: {app: vira, database-client: "true"}}
+    metadata: {labels: {app: jeeruh, database-client: "true"}}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -76,23 +76,23 @@ spec:
         runAsUser: 1000
         seccompProfile: {type: RuntimeDefault}
       containers:
-        - name: vira
-          image: vira:0.4.0
+        - name: jeeruh
+          image: jeeruh:0.4.1
           imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           env:
-            - {name: VIRA_HARDENED, value: "true"}
-            - {name: VIRA_MANAGED_SCHEMA, value: "true"}
-            - {name: VIRA_AI_URL, value: "http://model:8080/v1"}
-            - {name: VIRA_AI_MODEL, value: vira-local}
-            - {name: VIRA_AI_ALLOWED_MODELS, value: vira-local}
-            - {name: VIRA_AI_PRIVACY, value: block}
-            - {name: VIRA_DATA_KEY_FILE, value: /run/secrets/data}
-            - {name: VIRA_AUDIT_KEY_FILE, value: /run/secrets/audit}
-            - {name: VIRA_SETUP_TOKEN_FILE, value: /run/secrets/setup}
+            - {name: JEERUH_HARDENED, value: "true"}
+            - {name: JEERUH_MANAGED_SCHEMA, value: "true"}
+            - {name: JEERUH_AI_URL, value: "http://model:8080/v1"}
+            - {name: JEERUH_AI_MODEL, value: jeeruh-local}
+            - {name: JEERUH_AI_ALLOWED_MODELS, value: jeeruh-local}
+            - {name: JEERUH_AI_PRIVACY, value: block}
+            - {name: JEERUH_DATA_KEY_FILE, value: /run/secrets/data}
+            - {name: JEERUH_AUDIT_KEY_FILE, value: /run/secrets/audit}
+            - {name: JEERUH_SETUP_TOKEN_FILE, value: /run/secrets/setup}
             - {name: DATABASE_URL_FILE, value: /run/secrets/database-url}
           ports: [{containerPort: 3000}]
           volumeMounts: [{name: runtime, mountPath: /run/secrets, readOnly: true}]
@@ -105,21 +105,21 @@ spec:
             limits: {memory: 1Gi}
       volumes:
         - name: runtime
-          secret: {secretName: vira-runtime}
+          secret: {secretName: jeeruh-runtime}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
-metadata: {name: vira, namespace: vira}
+metadata: {name: jeeruh, namespace: jeeruh}
 spec:
   ingressClassName: internal
   tls:
-    - hosts: [vira.hospital.test]
-      secretName: vira-tls
+    - hosts: [jeeruh.hospital.test]
+      secretName: jeeruh-tls
   rules:
-    - host: vira.hospital.test
+    - host: jeeruh.hospital.test
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
-              service: {name: vira, port: {number: 3000}}
+              service: {name: jeeruh, port: {number: 3000}}

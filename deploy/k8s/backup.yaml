@@ -1,6 +1,6 @@
 apiVersion: batch/v1
 kind: CronJob
-metadata: {name: backup, namespace: vira}
+metadata: {name: backup, namespace: jeeruh}
 spec:
   schedule: "15 2 * * *"
   timeZone: Etc/UTC
@@ -20,7 +20,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: backup
-              image: vira-backup:0.4.0
+              image: jeeruh-backup:0.4.1
               imagePullPolicy: Never
               securityContext:
                 allowPrivilegeEscalation: false

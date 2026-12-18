@@ -1,6 +1,6 @@
 apiVersion: v1
 kind: Service
-metadata: {name: postgres, namespace: vira}
+metadata: {name: postgres, namespace: jeeruh}
 spec:
   clusterIP: None
   selector: {app: postgres}
@@ -8,7 +8,7 @@ spec:
 ---
 apiVersion: apps/v1
 kind: StatefulSet
-metadata: {name: postgres, namespace: vira}
+metadata: {name: postgres, namespace: jeeruh}
 spec:
   serviceName: postgres
   replicas: 1
@@ -30,7 +30,7 @@ spec:
         - {name: password, secret: {secretName: postgres-auth}}
       containers:
         - name: postgres
-          image: vira-postgres:0.4.0
+          image: jeeruh-postgres:0.4.1
           imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false
@@ -61,7 +61,7 @@ spec:
 ---
 apiVersion: batch/v1
 kind: Job
-metadata: {name: provision, namespace: vira}
+metadata: {name: provision, namespace: jeeruh}
 spec:
   backoffLimit: 6
   template:
@@ -75,7 +75,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: provision
-          image: vira:0.4.0
+          image: jeeruh:0.4.1
           imagePullPolicy: Never
           command: [node, --experimental-strip-types, server/provision.ts]
           securityContext:
@@ -83,9 +83,9 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           env:
-            - {name: VIRA_POSTGRES_ADMIN_FILE, value: /run/secrets/admin-url}
-            - {name: VIRA_BACKUP_PASSWORD_FILE, value: /run/secrets/backup}
-            - {name: VIRA_DB_PASSWORD_FILE, value: /run/secrets/application}
+            - {name: JEERUH_POSTGRES_ADMIN_FILE, value: /run/secrets/admin-url}
+            - {name: JEERUH_BACKUP_PASSWORD_FILE, value: /run/secrets/backup}
+            - {name: JEERUH_DB_PASSWORD_FILE, value: /run/secrets/application}
           volumeMounts: [{name: provision, mountPath: /run/secrets, readOnly: true}]
       volumes:
         - name: provision

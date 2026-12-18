@@ -27,7 +27,9 @@ const registration = credentials.extend({
   setupToken: z.string().optional(),
 })
 const cookieToken = (req: Request) =>
-  req.headers.cookie?.match(/(?:^|;\s*)vira=([a-f0-9]{64})(?:;|$)/)?.[1] ?? ''
+  req.headers.cookie?.match(/(?:^|;\s*)jeeruh=([a-f0-9]{64})(?:;|$)/)?.[1] ??
+  req.headers.cookie?.match(/(?:^|;\s*)vira=([a-f0-9]{64})(?:;|$)/)?.[1] ??
+  ''
 
 function limit(max: number) {
   const buckets = new Map<string, { count: number; until: number }>()
@@ -68,7 +70,8 @@ export function appFor(
           req.is('application/json') ||
           (req.path === '/files' && req.is('multipart/form-data')) ||
           (req.path === '/images' && req.is(['image/png', 'image/jpeg', 'image/webp']))
-        if (!validBody || req.get('X-Vira') !== '1') throw new Problem('Invalid request format.', 403)
+        if (!validBody || (req.get('X-Jeeruh') ?? req.get('X-Vira')) !== '1')
+          throw new Problem('Invalid request format.', 403)
       }
       next()
     },
@@ -114,13 +117,14 @@ export function appFor(
   async function grant(tx: Tx, res: Response, id: string) {
     const session = await tx.newSession(id, policy)
     await tx.audit({ actor: id, action: 'session.start' })
-    res.cookie('vira', session, {
+    res.cookie('jeeruh', session, {
       httpOnly: true,
       sameSite: 'lax',
       secure: policy.secure,
       maxAge: policy.lifetime,
       path: '/',
     })
+    if (/(?:^|;\s*)vira=/.test(res.req.headers.cookie ?? '')) res.clearCookie('vira', { path: '/' })
     return { ok: true }
   }
   async function authenticate(tx: Tx, res: Response, id: string, email: string) {
@@ -138,7 +142,11 @@ export function appFor(
   })
   api.get('/state', async (req, res) => {
     const result = await store.tx(async (tx) => {
-      const me = await tx.user(cookieToken(req), policy, req.get('X-Vira-Active') === '1')
+      const me = await tx.user(
+        cookieToken(req),
+        policy,
+        (req.get('X-Jeeruh-Active') ?? req.get('X-Vira-Active')) === '1',
+      )
       if (!me) {
         if (policy.sso) return { screen: 'sso' }
         if (!(await tx.initialized())) return policy.setup ? { screen: 'bootstrap' } : { screen: 'setup' }
@@ -158,7 +166,7 @@ export function appFor(
   api.get('/sso', attempts, async (_req, res) => {
     if (!oidc) throw new Problem('Single sign-on is disabled.', 403)
     const { url, handle } = await oidc.start()
-    res.cookie('__Host-vira-flow', handle, {
+    res.cookie('__Host-jeeruh-flow', handle, {
       secure: true,
       httpOnly: true,
       sameSite: 'lax',
@@ -170,8 +178,8 @@ export function appFor(
   api.get('/sso/callback', attempts, async (req, res) => {
     const sso = policy.sso
     if (!sso || !oidc) throw new Problem('Single sign-on is disabled.', 403)
-    const handle = req.headers.cookie?.match(/(?:^|;\s*)__Host-vira-flow=([^;]+)/)?.[1] ?? ''
-    res.clearCookie('__Host-vira-flow', { secure: true, httpOnly: true, path: '/' })
+    const handle = req.headers.cookie?.match(/(?:^|;\s*)__Host-jeeruh-flow=([^;]+)/)?.[1] ?? ''
+    res.clearCookie('__Host-jeeruh-flow', { secure: true, httpOnly: true, path: '/' })
     try {
       const profile = await oidc.finish(handle, new URL(req.originalUrl, sso.origin).searchParams)
       await store.tx(async (tx) => grant(tx, res, await tx.federate(sso, profile, policy.hardened)))
@@ -240,7 +248,7 @@ export function appFor(
       await tx.revoke(cookieToken(req))
       if (me) await tx.audit({ actor: me.id, action: 'session.end' })
     })
-    res.clearCookie('vira', { path: '/' }).json({ ok: true })
+    res.clearCookie('jeeruh', { path: '/' }).clearCookie('vira', { path: '/' }).json({ ok: true })
   })
   api.post('/invite', limit(12), async (req, res) => {
     localOnly()

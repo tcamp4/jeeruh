@@ -108,11 +108,11 @@ export function Agent({ prompt }: { prompt?: string }) {
   }
 
   return (
-    <Modal label="Vira AI" className="drawer">
+    <Modal label="Jeeruh AI" className="drawer">
       <div className="modal-title">
         <h2>
           <Spark size={21} />
-          Vira AI
+          Jeeruh AI
         </h2>
         <button
           className="icon"
@@ -154,7 +154,7 @@ export function Agent({ prompt }: { prompt?: string }) {
             <div className="bubble">{prompt}</div>
             <div className="response">
               <Spark size={17} />
-              Vira
+              Jeeruh
             </div>
             {error ? (
               <div className="error">{error}</div>
@@ -229,8 +229,8 @@ export function Agent({ prompt }: { prompt?: string }) {
             rows={2}
             maxLength={3000}
             data-focus=""
-            placeholder="Ask Vira anything…"
-            aria-label="Ask Vira a question"
+            placeholder="Ask Jeeruh anything…"
+            aria-label="Ask Jeeruh a question"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

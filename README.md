@@ -1,38 +1,40 @@
 <p align="center">
-  <img src="docs/masthead.svg" width="100%" alt="Vira — Self-hosted issue tracking with a local AI agent">
+  <img src="docs/masthead.svg" width="100%" alt="Jeeruh — Self-hosted issue tracking with a local AI agent">
 </p>
 
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
-  <a href="#inside-vira">Product tour</a> &nbsp;·&nbsp;
+  <a href="#inside-jeeruh">Product tour</a> &nbsp;·&nbsp;
   <a href="#moving-from-jira">Moving from Jira</a> &nbsp;·&nbsp;
-  <a href="#ask-vira">Local AI</a> &nbsp;·&nbsp;
+  <a href="#ask-jeeruh">Local AI</a> &nbsp;·&nbsp;
   <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a> &nbsp;·&nbsp;
   <a href="LICENSE">MIT license</a>
 </p>
 
-[![Vira board showing an active sprint, its completion count and a four-column workflow](docs/board.webp)](docs/board.webp)
+[![Jeeruh board showing an active sprint, its completion count and a four-column workflow](docs/board.webp)](docs/board.webp)
 
-**Vira** is an open-source alternative to Jira for teams that want to run their own issue tracker and AI. Plan a sprint, trace a blocker through the backlog, or see how the plan changes when someone is out. Vira can suggest edits. You decide which ones reach the board.
+**Jeeruh** (pronounced *JEE-ruh*) is an open-source alternative to Jira for teams that want to run their own issue tracker and AI. Plan a sprint, trace a blocker through the backlog, or see how the plan changes when someone is out. Jeeruh can suggest edits. You decide which ones reach the board.
 
 ## Quick start
+
+Already running an earlier version? Follow the [rename and upgrade guide](docs/self-hosting.md#upgrading-from-vira) to keep the same workspace.
 
 You need **Git** and **Docker with Compose v2**. Run these three lines from a connected computer.
 
 ```sh
-git clone https://github.com/tcamp4/vira.git
-cd vira
+git clone https://github.com/tcamp4/jeeruh.git
+cd jeeruh
 docker compose -f compose.ai.yaml up --build -d --wait
 ```
 
-Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspace. The first person to register becomes the owner. Vira binds to loopback by default. Finish setup and [configure HTTPS](docs/self-hosting.md#deployment) before inviting your team.
+Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspace. The first person to register becomes the owner. Jeeruh binds to loopback by default. Finish setup and [configure HTTPS](docs/self-hosting.md#deployment) before inviting your team.
 
-On first launch, Docker builds Vira, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
+On first launch, Docker builds Jeeruh, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
 
 1. Open **Project setup → Edit project** and name your first project.
 2. Choose **Create issue → Templates → Bug report**, write the steps, and save.
-3. Open **Ask Vira** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
+3. Open **Ask Jeeruh** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
 
 <details>
 <summary><strong>Run without a language model, stop, restart, or troubleshoot</strong></summary>
@@ -47,18 +49,18 @@ For the local AI setup, inspect startup, stop both services, or bring them back 
 
 ```sh
 docker compose -f compose.ai.yaml ps -a
-docker compose -f compose.ai.yaml logs --tail 80 weights model vira
+docker compose -f compose.ai.yaml logs --tail 80 weights model jeeruh
 docker compose -f compose.ai.yaml down
 docker compose -f compose.ai.yaml up -d --wait
 ```
 
 The download container exits successfully once the weights are ready. Docker volumes keep the workspace and model across restarts. Avoid `down -v` unless you intend to erase them. When switching presets, run the matching `down` first and keep the same project directory to reuse your workspace.
 
-If port 3000 is busy, set `VIRA_PORT=3100` in a local `.env` file before starting and open [port 3100](http://127.0.0.1:3100). For a remote machine, forward the default port with `ssh -L 3000:127.0.0.1:3000 you@your-host` and open the local URL.
+If port 3000 is busy, set `JEERUH_PORT=3100` in a local `.env` file before starting and open [port 3100](http://127.0.0.1:3100). For a remote machine, forward the default port with `ssh -L 3000:127.0.0.1:3000 you@your-host` and open the local URL.
 
 </details>
 
-## Inside Vira
+## Inside Jeeruh
 
 ### One board, two ways to plan
 
@@ -72,12 +74,12 @@ Choose **Columns**, **List** or **Calendar** in either mode. Drag a List row to 
 
 Go from a rough note to a reproducible bug report. The editor puts the description and planning fields side by side. Pick a template for a bug, story, feature or task, then use headings, lists, checkboxes, quotes, links, inline code, code blocks and tables. **Create another** keeps you in the flow during backlog entry.
 
-[![The Vira issue editor with formatted reproduction steps, expected behavior and scheduling details](docs/screenshots/compose.webp)](docs/screenshots/compose.webp)
+[![The Jeeruh issue editor with formatted reproduction steps, expected behavior and scheduling details](docs/screenshots/compose.webp)](docs/screenshots/compose.webp)
 
 | Workflow | What you can do |
 | --- | --- |
 | **Organize** | Create projects with custom issue keys. Set type, priority, status, sprint, assignee, due date, story points, time estimate and labels. Clone an issue as an owner. |
-| **Break work down** | Group stories, bugs and tasks under an epic. Add subtasks and checklists, link duplicates and trace dependencies. Vira checks for cycles. |
+| **Break work down** | Group stories, bugs and tasks under an epic. Add subtasks and checklists, link duplicates and trace dependencies. Jeeruh checks for cycles. |
 | **Collaborate** | Watch issues, mention teammates, edit comments and follow updates in Inbox. Attach a cover image and up to ten files per issue, each up to 4 MiB. |
 | **Track effort** | Log time with notes, compare actual work with the original estimate and see who changed key fields in History. |
 | **Plan a sprint** | Set dates and goals. Drag work between the backlog and future sprints. Send unfinished issues to the next sprint or return them to the backlog. |
@@ -92,7 +94,7 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 
 | Review an AI proposal | Test a capacity change |
 | :---: | :---: |
-| [![Vira proposing two assignments with an explicit approval button](docs/screenshots/agent.webp)](docs/screenshots/agent.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
+| [![Jeeruh proposing two assignments with an explicit approval button](docs/screenshots/agent.webp)](docs/screenshots/agent.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
 | **Set workflow rules** | **Search and bulk edit** |
 | [![Workflow settings with a five-stage board and a limit on Testing](docs/screenshots/workflow.webp)](docs/screenshots/workflow.webp) | [![Issue navigator with a project query and selectable rows](docs/screenshots/issues.webp)](docs/screenshots/issues.webp) |
 | **Track a release** | **Review sprint progress** |
@@ -115,7 +117,7 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 
 </details>
 
-**Keyboard shortcuts** &nbsp; <kbd>C</kbd> Create issue &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>K</kbd> Search &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>J</kbd> Ask Vira &nbsp; · &nbsp; <kbd>Esc</kbd> Close
+**Keyboard shortcuts** &nbsp; <kbd>C</kbd> Create issue &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>K</kbd> Search &nbsp; · &nbsp; <kbd>⌘ / Ctrl</kbd> + <kbd>J</kbd> Ask Jeeruh &nbsp; · &nbsp; <kbd>Esc</kbd> Close
 
 ## Moving from Jira
 
@@ -129,7 +131,7 @@ Start with the [feature comparison and migration guide](docs/jira.md). It covers
 
 Imports accept up to 500 rows per batch. **Permissions, comments, attachments, sprint history and change history stay in Jira.** Check every issue can be shared with the destination project before importing real work. Keep your original export and test your queries against the [supported JQL subset](docs/jira.md#search-and-bulk-operations).
 
-## Ask Vira
+## Ask Jeeruh
 
 | Try asking | What happens |
 | --- | --- |
@@ -139,7 +141,7 @@ Imports accept up to 500 rows per batch. **Permissions, comments, attachments, s
 | “Triage the backlog” | Get suggested owners and labels from similar issues in this project, with example issue IDs. |
 | “Draft three tasks to test the new sign-in flow” | A configured language model can propose new issues for review. |
 
-The first four requests run inside Vira. For open-ended requests, Vira sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
+The first four requests run inside Jeeruh. For open-ended requests, Jeeruh sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
 
 The quick start uses a small CPU model. Check its answers and test larger models against your own workload. To connect an existing OpenAI-compatible endpoint, use the standard Compose file and [model configuration guide](docs/self-hosting.md#model-configuration-and-data-flow).
 
@@ -156,7 +158,7 @@ The quick start uses a small CPU model. Check its answers and test larger models
 > [!IMPORTANT]
 > The quick start is for evaluation. For healthcare use, start with synthetic data and review the [HIPAA safeguards checklist](docs/hipaa.md) with your security and privacy teams. Self-hosting alone cannot establish compliance.
 
-Vira runs one workspace per installation with a single application replica. Back up your database before upgrading. Test your expected workload and review the [upgrade notes](docs/jira.md#existing-installations) before rolling it out.
+Jeeruh runs one workspace per installation with a single application replica. Back up your database before upgrading. Test your expected workload and review the [upgrade notes](docs/jira.md#existing-installations) before rolling it out.
 
 ## Develop locally
 
@@ -169,8 +171,8 @@ npm run dev
 
 Open the [local demo](http://127.0.0.1:5173). The sample database lives in `data/demo.sqlite`. Run `npm test` for the test suite and `npm run build` for type checking and the production build. To run without Docker, use `npm start` after building. It serves a separate workspace at [port 3000](http://127.0.0.1:3000).
 
-[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/vira/issues/new) · [Checks](https://github.com/tcamp4/vira/actions/workflows/checks.yml)
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/jeeruh/issues/new) · [Checks](https://github.com/tcamp4/jeeruh/actions/workflows/checks.yml)
 
 ## License
 
-Vira is open source under the [MIT License](LICENSE). All Vira features are in this repository. See the [third-party notices](public/third-party.txt), [artwork credits](docs/artwork.md) and [model details](docs/example-model.md) for the separately licensed components. Model weights are downloaded separately.
+Jeeruh is open source under the [MIT License](LICENSE). All Jeeruh features are in this repository. See the [third-party notices](public/third-party.txt), [artwork credits](docs/artwork.md) and [model details](docs/example-model.md) for the separately licensed components. Model weights are downloaded separately.

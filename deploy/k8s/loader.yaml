@@ -1,7 +1,7 @@
 # Temporary, no network. Remove after transferring the model from an admin workstation.
 apiVersion: v1
 kind: Pod
-metadata: {name: load-model, namespace: vira, labels: {app: loader}}
+metadata: {name: load-model, namespace: jeeruh, labels: {app: loader}}
 spec:
   automountServiceAccountToken: false
   restartPolicy: Never
@@ -13,7 +13,7 @@ spec:
     seccompProfile: {type: RuntimeDefault}
   containers:
     - name: load-model
-      image: vira-postgres:0.4.0
+      image: jeeruh-postgres:0.4.1
       imagePullPolicy: Never
       command: [sleep, "3600"]
       securityContext:

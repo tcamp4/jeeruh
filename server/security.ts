@@ -1,9 +1,10 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { environment } from './environment.ts'
 import type { Model } from './agent.ts'
 import type { Query } from './database.ts'
 
-export function secret(name: string, env = process.env) {
+export function secret(name: string, env = environment()) {
   if (env[name] && env[name + '_FILE']) throw new Error('Set only one source for ' + name)
   const path = env[name + '_FILE']
   return path ? readFileSync(path, 'utf8').trim() : env[name] || undefined
@@ -14,6 +15,7 @@ export function keyBytes(value?: string) {
     throw new Error('Expected 32 random bytes encoded as 64 hexadecimal characters')
   return Buffer.from(value, 'hex')
 }
+// This associated data is part of the v1 storage format across product renames.
 export class Vault {
   key?: Buffer
   constructor(key?: Buffer) {
@@ -101,7 +103,8 @@ export interface Policy {
   setup?: string
   sso?: SSO
 }
-export function settings(env = process.env) {
+export function settings(input = process.env) {
+  const env = environment(input)
   const flag = (name: string) => {
     if (env[name] && !['true', 'false'].includes(env[name]!)) throw new Error('Use true or false for ' + name)
     return env[name] === 'true'
@@ -111,23 +114,23 @@ export function settings(env = process.env) {
     if (!value) throw new Error('Missing ' + name)
     return value
   }
-  const hardened = flag('VIRA_HARDENED')
-  const isolated = hardened || flag('VIRA_AIR_GAP')
-  const secure = hardened || flag('VIRA_SECURE_COOKIE')
-  const mfa = hardened || flag('VIRA_REQUIRE_MFA')
-  const privacy = env.VIRA_AI_PRIVACY || (hardened ? 'block' : 'redact')
+  const hardened = flag('JEERUH_HARDENED')
+  const isolated = hardened || flag('JEERUH_AIR_GAP')
+  const secure = hardened || flag('JEERUH_SECURE_COOKIE')
+  const mfa = hardened || flag('JEERUH_REQUIRE_MFA')
+  const privacy = env.JEERUH_AI_PRIVACY || (hardened ? 'block' : 'redact')
   if ((privacy !== 'redact' && privacy !== 'block' && privacy !== 'off') || (hardened && privacy === 'off'))
     throw new Error('Invalid AI privacy policy')
   let sso: SSO | undefined
-  if (env.VIRA_AUTH === 'oidc') {
+  if (env.JEERUH_AUTH === 'oidc') {
     sso = {
-      issuer: required('VIRA_OIDC_ISSUER'),
-      client: required('VIRA_OIDC_CLIENT_ID'),
-      clientSecret: required('VIRA_OIDC_CLIENT_SECRET'),
-      origin: required('VIRA_ORIGIN'),
-      owner: required('VIRA_OWNER_SUB'),
-      group: required('VIRA_OIDC_GROUP'),
-      acr: mfa ? required('VIRA_OIDC_ACR') : env.VIRA_OIDC_ACR || '',
+      issuer: required('JEERUH_OIDC_ISSUER'),
+      client: required('JEERUH_OIDC_CLIENT_ID'),
+      clientSecret: required('JEERUH_OIDC_CLIENT_SECRET'),
+      origin: required('JEERUH_ORIGIN'),
+      owner: required('JEERUH_OWNER_SUB'),
+      group: required('JEERUH_OIDC_GROUP'),
+      acr: mfa ? required('JEERUH_OIDC_ACR') : env.JEERUH_OIDC_ACR || '',
     }
     if (
       new URL(sso.origin).origin !== sso.origin ||
@@ -135,13 +138,13 @@ export function settings(env = process.env) {
       !sso.issuer.startsWith('https://')
     )
       throw new Error('Use HTTPS for SSO and an origin without a path')
-    if (isolated && new URL(sso.issuer).origin !== env.VIRA_IDP_ALLOWED_ORIGIN)
+    if (isolated && new URL(sso.issuer).origin !== env.JEERUH_IDP_ALLOWED_ORIGIN)
       throw new Error('Pin an internal identity origin for isolated SSO')
-  } else if (env.VIRA_AUTH && env.VIRA_AUTH !== 'local') throw new Error('Unsupported VIRA_AUTH')
-  const setup = secret('VIRA_SETUP_TOKEN', env)
-  const encryption = keyBytes(secret('VIRA_DATA_KEY', env))
-  const audit = keyBytes(secret('VIRA_AUDIT_KEY', env))
-  if (mfa && !sso && !encryption) throw new Error('Local MFA requires VIRA_DATA_KEY')
+  } else if (env.JEERUH_AUTH && env.JEERUH_AUTH !== 'local') throw new Error('Unsupported JEERUH_AUTH')
+  const setup = secret('JEERUH_SETUP_TOKEN', env)
+  const encryption = keyBytes(secret('JEERUH_DATA_KEY', env))
+  const audit = keyBytes(secret('JEERUH_AUDIT_KEY', env))
+  if (mfa && !sso && !encryption) throw new Error('Local MFA requires JEERUH_DATA_KEY')
   if (
     hardened &&
     (!encryption || !audit || encryption.equals(audit) || (!sso && (!setup || setup.length < 32)))
@@ -149,7 +152,7 @@ export function settings(env = process.env) {
     throw new Error(
       'Hardened mode requires separate data and audit keys, plus a local bootstrap token unless using SSO',
     )
-  const idle = Number(env.VIRA_IDLE_MINUTES || (hardened ? 15 : 60))
+  const idle = Number(env.JEERUH_IDLE_MINUTES || (hardened ? 15 : 60))
   if (!Number.isInteger(idle) || idle < 1 || idle > (hardened ? 30 : 1440))
     throw new Error('Invalid idle timeout')
   const policy: Policy = {
@@ -163,9 +166,9 @@ export function settings(env = process.env) {
     idle: idle * 60000,
     lifetime: hardened ? 8 * 3600000 : 14 * 86400000,
   }
-  const { VIRA_AI_URL: url, VIRA_AI_MODEL: name } = env
+  const { JEERUH_AI_URL: url, JEERUH_AI_MODEL: name } = env
   let model: Model | null = null
-  if (!!url !== !!name) throw new Error('Provide both VIRA_AI_URL and VIRA_AI_MODEL')
+  if (!!url !== !!name) throw new Error('Provide both JEERUH_AI_URL and JEERUH_AI_MODEL')
   if (url && name) {
     const parsed = new URL(url)
     if (
@@ -179,13 +182,13 @@ export function settings(env = process.env) {
     if (isolated && !['http://model:8080/v1', 'http://127.0.0.1:8080/v1'].includes(url))
       throw new Error('Isolated inference is restricted to the internal model service')
     if (
-      (isolated || env.VIRA_AI_ALLOWED_MODELS) &&
-      !env.VIRA_AI_ALLOWED_MODELS?.split(',')
+      (isolated || env.JEERUH_AI_ALLOWED_MODELS) &&
+      !env.JEERUH_AI_ALLOWED_MODELS?.split(',')
         .map((s) => s.trim())
         .includes(name)
     )
       throw new Error('Model is not on the allowlist')
-    model = { url, name, structured: isolated, key: secret('VIRA_AI_KEY', env), privacy }
+    model = { url, name, structured: isolated, key: secret('JEERUH_AI_KEY', env), privacy }
   }
   return { policy, model, encryption, audit }
 }

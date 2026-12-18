@@ -1,6 +1,6 @@
-# Contributing to Vira
+# Contributing to Jeeruh
 
-Use Node.js 24. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `VIRA_DEMO=false` and a dedicated `VIRA_DB` development path. Restart the dev server after server-side edits.
+Use Node.js 24. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `JEERUH_DEMO=false` and a dedicated `JEERUH_DB` development path. Restart the dev server after server-side edits.
 
 ## Code map
 

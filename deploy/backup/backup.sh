@@ -10,7 +10,7 @@ case "${1:-backup}" in
     export PGPASSWORD="$(cat /run/secrets/backup)"
     dump() { pg_dump --format=custom --no-owner --no-acl | age -r "$AGE_RECIPIENT"; }
     if [[ -n "${BACKUP_PATH:-}" ]];then
-      file="$BACKUP_PATH/vira-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+      file="$BACKUP_PATH/jeeruh-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
       dump > "$file.part"
       mv "$file.part" "$file"
     else

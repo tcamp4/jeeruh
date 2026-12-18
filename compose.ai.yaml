@@ -6,14 +6,14 @@ x-inference: &inference
   security_opt: ["no-new-privileges:true"]
 
 services:
-  vira:
-    extends: {file: compose.yaml, service: vira}
+  jeeruh:
+    extends: {file: compose.yaml, service: jeeruh}
     environment:
-      VIRA_AIR_GAP: "true"
-      VIRA_AI_URL: http://model:8080/v1
-      VIRA_AI_MODEL: qwen2.5-1.5b
-      VIRA_AI_ALLOWED_MODELS: qwen2.5-1.5b
-      VIRA_AI_KEY: ""
+      JEERUH_AIR_GAP: "true"
+      JEERUH_AI_URL: http://model:8080/v1
+      JEERUH_AI_MODEL: qwen2.5-1.5b
+      JEERUH_AI_ALLOWED_MODELS: qwen2.5-1.5b
+      JEERUH_AI_KEY: ""
     networks: [default, inference]
     depends_on:
       model: {condition: service_healthy}

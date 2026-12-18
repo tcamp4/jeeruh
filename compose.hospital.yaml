@@ -1,4 +1,4 @@
-name: vira-hospital
+name: jeeruh-hospital
 x-locked: &locked
   read_only: true
   cap_drop: [ALL]
@@ -7,18 +7,18 @@ x-locked: &locked
 services:
   edge:
     <<: *locked
-    image: vira-edge:0.4.0
+    image: jeeruh-edge:0.4.1
     restart: unless-stopped
     user: "1000:1000"
-    ports: ["${VIRA_BIND:-127.0.0.1}:${VIRA_PORT:-8443}:8443"]
+    ports: ["${JEERUH_BIND:-${VIRA_BIND:-127.0.0.1}}:${JEERUH_PORT:-${VIRA_PORT:-8443}}:8443"]
     volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
     tmpfs: ["/config:uid=1000", "/data:uid=1000", "/tmp:uid=1000"]
     secrets: [cert, cert-key]
     networks: [frontend, web]
     depends_on:
-      vira: {condition: service_healthy}
+      jeeruh: {condition: service_healthy}
   postgres:
-    image: vira-postgres:0.4.0
+    image: jeeruh-postgres:0.4.1
     pull_policy: never
     restart: unless-stopped
     environment:
@@ -35,32 +35,32 @@ services:
       retries: 25
   provision:
     <<: *locked
-    image: vira:0.4.0
+    image: jeeruh:0.4.1
     command: ["node","--experimental-strip-types","server/provision.ts"]
     healthcheck: {disable: true}
     environment:
-      VIRA_POSTGRES_ADMIN_FILE: /run/secrets/admin-url
-      VIRA_BACKUP_PASSWORD_FILE: /run/secrets/backup
-      VIRA_DB_PASSWORD_FILE: /run/secrets/application
+      JEERUH_POSTGRES_ADMIN_FILE: /run/secrets/admin-url
+      JEERUH_BACKUP_PASSWORD_FILE: /run/secrets/backup
+      JEERUH_DB_PASSWORD_FILE: /run/secrets/application
     networks: [storage]
     secrets: [admin-url, application, backup]
     depends_on:
       postgres: {condition: service_healthy}
-  vira:
+  jeeruh:
     <<: *locked
-    image: vira:0.4.0
+    image: jeeruh:0.4.1
     restart: unless-stopped
     environment:
-      VIRA_HARDENED: "true"
-      VIRA_MANAGED_SCHEMA: "true"
-      VIRA_DATA_KEY_FILE: /run/secrets/data
-      VIRA_AUDIT_KEY_FILE: /run/secrets/audit
-      VIRA_SETUP_TOKEN_FILE: /run/secrets/setup
+      JEERUH_HARDENED: "true"
+      JEERUH_MANAGED_SCHEMA: "true"
+      JEERUH_DATA_KEY_FILE: /run/secrets/data
+      JEERUH_AUDIT_KEY_FILE: /run/secrets/audit
+      JEERUH_SETUP_TOKEN_FILE: /run/secrets/setup
       DATABASE_URL_FILE: /run/secrets/database-url
-      VIRA_AI_URL: http://model:8080/v1
-      VIRA_AI_MODEL: vira-local
-      VIRA_AI_ALLOWED_MODELS: vira-local
-      VIRA_AI_PRIVACY: ${VIRA_AI_PRIVACY:-block}
+      JEERUH_AI_URL: http://model:8080/v1
+      JEERUH_AI_MODEL: jeeruh-local
+      JEERUH_AI_ALLOWED_MODELS: jeeruh-local
+      JEERUH_AI_PRIVACY: ${JEERUH_AI_PRIVACY:-${VIRA_AI_PRIVACY:-block}}
     healthcheck:
       test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
@@ -73,10 +73,10 @@ services:
     networks: [web, storage, inference]
   model:
     <<: *locked
-    image: vira-model:0.4.0
+    image: jeeruh-model:0.4.1
     user: "1000:1000"
     restart: unless-stopped
-    command: ["-m","/weights/model.gguf","--alias","vira-local","--offline","--no-webui","--no-slots","--log-disable","--host","0.0.0.0","--port","8080","-c","8192","-np","1"]
+    command: ["-m","/weights/model.gguf","--alias","jeeruh-local","--offline","--no-webui","--no-slots","--log-disable","--host","0.0.0.0","--port","8080","-c","8192","-np","1"]
     volumes: ["./private/model/model.gguf:/weights/model.gguf:ro"]
     networks: [inference]
     healthcheck:
@@ -86,7 +86,7 @@ services:
       retries: 35
   backup:
     <<: *locked
-    image: vira-backup:0.4.0
+    image: jeeruh-backup:0.4.1
     profiles: [maintenance]
     networks: [storage]
     secrets: [backup]

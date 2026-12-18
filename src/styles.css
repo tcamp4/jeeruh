@@ -289,7 +289,8 @@ button.icon:hover,
   color: #171728;
 }
 .brand img {
-  width: 32px;
+  width: 33px;
+  height: 33px;
 }
 .brand-row .icon {
   color: #898b99;

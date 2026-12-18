@@ -86,7 +86,7 @@ export function Sidebar({
         </button>
         <button className="nav-item ai-nav" onClick={() => open({ type: 'agent' })}>
           <Spark size={19} />
-          Vira AI
+          Jeeruh AI
         </button>
         <div className="divider" />
         <div className="section-title">
@@ -301,11 +301,11 @@ export function Header({
         <button
           className="button ask"
           onClick={() => open({ type: 'agent' })}
-          aria-label="Ask Vira"
-          title="Ask Vira (⌘J)"
+          aria-label="Ask Jeeruh"
+          title="Ask Jeeruh (⌘J)"
         >
           <Spark />
-          <span>Ask Vira</span>
+          <span>Ask Jeeruh</span>
         </button>
         <button
           className="button primary"

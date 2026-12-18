@@ -6,7 +6,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev --no-fund --no-audit
 
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 VIRA_DB=/data/vira.sqlite
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 JEERUH_DATA_DIR=/data
 WORKDIR /app
 RUN mkdir /data && chown node:node /data
 COPY --from=build /app/node_modules ./node_modules

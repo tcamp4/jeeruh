@@ -62,6 +62,7 @@ export class Store {
       if (binding && (!options.policy?.sso || binding !== identityBinding(options.policy.sso))) {
         throw new Error('This workspace is bound to a different SSO issuer, client or owner.')
       }
+      // These key identifiers are part of the on-disk format for existing workspaces.
       const expected = this.vault.identifier('vira-data-v1')
       const saved = await meta('data')
       if ((saved && saved !== expected) || (!saved && mode && options.encryption))
@@ -187,7 +188,7 @@ export class Tx {
     const admin = profile.sub === sso.owner
     if (!(await this.initialized())) {
       if (!admin) throw new Problem('Contact your administrator.', 403)
-      await this.init(firstWorkspace('Vira', hardened))
+      await this.init(firstWorkspace('Jeeruh', hardened))
       await this.q.run("INSERT INTO security_meta VALUES('sso-binding',?)", binding)
     }
     const id = randomUUID()
@@ -255,7 +256,7 @@ export class Tx {
     )
     return {
       challenge: token,
-      enroll: secret ? new TOTP({ issuer: 'Vira', label: email, secret }).toString() : undefined,
+      enroll: secret ? new TOTP({ issuer: 'Jeeruh', label: email, secret }).toString() : undefined,
     }
   }
   async confirm(token: string, code: string) {
