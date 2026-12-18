@@ -24,7 +24,10 @@ function tokenize(source: string) {
 const lower = (s: string) => s.toLowerCase()
 const values = (...xs: (string | undefined | null)[]) => xs.filter((v): v is string => !!v)
 const quote = (s: string) => JSON.stringify(s)
-export function search(data: Snapshot, source: string): Issue[] {
+export function search(
+  data: Pick<Snapshot, 'issues' | 'members' | 'projects' | 'me'>,
+  source: string,
+): Issue[] {
   const members = new Map(data.members.map((m) => [m.id, m.name]))
   const projects = new Map(data.projects.map((p) => [p.key, p]))
   const sprints = new Map(data.projects.flatMap((p) => p.sprints.map((s) => [s.id, s] as const)))

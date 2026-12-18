@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="28" viewBox="0 0 144 28" role="img" aria-label="Local AI 1.5B">
+  <rect width="144" height="28" rx="6" fill="#6c40db"/>
+  <path d="M6 0H91v28H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6Z" fill="#28253f"/>
+  <g fill="none" stroke="#f8f7ff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" transform="translate(10 6)"><path d="M7 2c0 4-2 6-6 6 4 0 6 2 6 6 0-4 2-6 6-6-4 0-6-2-6-6ZM13 1v4m-2-2h4"/></g>
+  <g fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="bold">
+    <text x="33" y="18.5">Local AI</text>
+    <text x="117.5" y="18.5" text-anchor="middle">1.5B</text>
+  </g>
+</svg>

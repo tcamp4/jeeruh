@@ -30,7 +30,7 @@ import { priorities, statuses } from '../shared/model.ts'
 export type Page =
   | 'Issues'
   | 'Releases'
-  | 'Project setup'
+  | 'Project settings'
   | 'Reports'
   | 'Board'
   | 'Backlog'
@@ -42,16 +42,16 @@ export type Overlay =
   | {
       type:
         | 'project'
-        | 'editProject'
         | 'sprint'
         | 'finish'
         | 'history'
         | 'team'
         | 'settings'
+        | 'developer'
         | 'search'
         | 'security'
-        | 'access'
     }
+  | { type: 'editProject' | 'access'; project: string }
   | { type: 'plan'; planId?: string }
   | { type: 'issue'; id: string }
   | {

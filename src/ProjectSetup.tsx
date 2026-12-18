@@ -57,10 +57,10 @@ export function ProjectSetup() {
           <h2>{project.name} settings</h2>
           <p>Configure the workflow and fields your team uses.</p>
         </div>
-        <button className="button" onClick={() => open({ type: 'access' })}>
+        <button className="button" onClick={() => open({ type: 'access', project: project.key })}>
           Project access
         </button>
-        <button className="button" onClick={() => open({ type: 'editProject' })}>
+        <button className="button" onClick={() => open({ type: 'editProject', project: project.key })}>
           Edit project
         </button>
       </div>

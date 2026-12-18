@@ -1,19 +1,21 @@
 import express from 'express'
 import { getFile, changeFile, parseFile } from './files.ts'
-import { observe } from './workflows.ts'
+import { toolSpec } from './openapi.ts'
+import { commitAction } from './changes.ts'
+import { createToken, listTokens, revokeToken, callIntegration } from './integrations.ts'
 import { exportCSV } from '../shared/csv.ts'
 import type { Request, Response, NextFunction } from 'express'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { apply, command, label, Problem } from './actions.ts'
-import { ask, question } from './agent.ts'
+import { label, Problem } from './actions.ts'
+import { ask, question, selectModel } from './agent.ts'
 import type { Model } from './agent.ts'
 import { Store, Tx, passwordHash, firstWorkspace, checkPassword, digest } from './store.ts'
-import { visible, allowedIssue, requireOwner, authorize, role } from './permissions.ts'
+import { visible, allowedIssue, requireOwner, role } from './permissions.ts'
 import { settings, verify } from './security.ts'
 import type { Policy } from './security.ts'
 import type { provider } from './oidc.ts'
-import type { User, Action } from '../shared/model.ts'
+import type { User } from '../shared/model.ts'
 import type { Snapshot } from '../shared/model.ts'
 
 const credentials = z.object({
@@ -79,6 +81,7 @@ export function appFor(
   )
 
   const security = {
+    integrations: policy.integrations,
     hardened: policy.hardened,
     isolated: policy.isolated,
     privacy: policy.privacy,
@@ -104,7 +107,17 @@ export function appFor(
       count: shown.issues.length,
       issues: shown.issues.map((i) => i.id),
     })
-    return { ...shown, revision, me, members, security, demo: store.demo, model: model?.name ?? null }
+    return {
+      ...shown,
+      revision,
+      me,
+      members,
+      security,
+      demo: store.demo,
+      model: model?.name ?? null,
+      models: model?.models ?? (model ? [model.name] : []),
+      personalKeyOrigin: model?.personalKeys ? new URL(model.url).origin : null,
+    }
   }
   function signed<T>(req: Request, res: Response, fn: (tx: Tx, me: User) => Promise<T>) {
     return store.tx(async (tx) => {
@@ -439,55 +452,36 @@ export function appFor(
       }),
     )
   })
-  function targets(a: Action): string[] {
-    if (a.type === 'batch') return a.changes.flatMap(targets)
-    return 'id' in a ? [a.id] : 'project' in a && a.project ? [a.project] : 'key' in a ? [a.key] : []
+  if (policy.integrations) {
+    const spec = toolSpec()
+    api.get('/v1/openapi.json', (_req, res) => {
+      res.json(spec)
+    })
+    api.get('/tokens', async (req, res) => {
+      res.json(await signed(req, res, listTokens))
+    })
+    api.post('/tokens', limit(12), async (req, res) => {
+      res.json(await signed(req, res, (tx, me) => createToken(tx, me, req.body)))
+    })
+    api.post('/tokens/revoke', async (req, res) => {
+      res.json(await signed(req, res, (tx, me) => revokeToken(tx, me, req.body)))
+    })
+    api.post('/v1/tools/:name', limit(120), async (req, res) => {
+      const token = req.get('Authorization')?.match(/^Bearer (jrh_[a-f0-9]{64})$/)?.[1]
+      if (!token) throw new Problem('A Jeeruh integration token is required.', 401)
+      res.json(
+        await store.tx((tx) =>
+          callIntegration(tx, policy, token, String(req.params.name), req.body, (id) => {
+            res.locals.actor = id
+          }),
+        ),
+      )
+    })
   }
   api.post('/action', async (req, res) => {
     res.json(
       await signed(req, res, async (tx, me) => {
-        const { action, revision } = command.parse(req.body)
-        const current = await tx.load()
-        if (current.revision !== revision)
-          throw new Problem('The workspace changed. Review the latest version and try again.', 409)
-        const members = await tx.members()
-        authorize(current.data, action, me, members)
-        if (action.type === 'delete') {
-          const entry = current.data.issues.find((i) => i.id === action.id)
-          for (const file of entry?.files ?? []) await tx.q.run('DELETE FROM images WHERE id=?', file.id)
-          const cover = entry?.cover
-          if (cover && cover !== 'orbit') await tx.q.run('DELETE FROM images WHERE id=?', cover.id)
-        }
-        // Establish the earliest reliable baseline when a legacy workspace is first edited.
-        for (const p of current.data.projects)
-          if (!p.sprints[0].started) {
-            p.sprints[0].started = Date.now()
-            for (const i of current.data.issues)
-              if (i.sprint === p.sprints[0].id) observe(i, p.sprints[0].started)
-          }
-        apply(current.data, action, me, members)
-        if (action.type === 'project' && policy.hardened)
-          current.data.projects.at(-1)!.access = { defaultRole: 'none', grants: {} }
-        await tx.save(current.data, revision)
-        const ids =
-          action.type === 'create'
-            ? [current.data.issues[0].id]
-            : action.type === 'import'
-              ? current.data.issues.slice(0, action.rows.length).map((i) => i.id)
-              : action.type === 'batch'
-                ? [
-                    ...action.changes.flatMap((a) => (a.type === 'update' ? [a.id] : [])),
-                    ...current.data.issues
-                      .slice(0, action.changes.filter((a) => a.type === 'create').length)
-                      .map((i) => i.id),
-                  ]
-                : targets(action)
-        await tx.audit({
-          actor: me.id,
-          action: 'change.' + action.type,
-          targets: ids,
-          access: action.type === 'access' ? action.access : undefined,
-        })
+        await commitAction(tx, me, policy, req.body)
         return snapshot(tx, me)
       }),
     )
@@ -507,7 +501,8 @@ export function appFor(
         members: (await tx.members()).filter((m) => role(project, m) !== 'none'),
       }
     })
-    const result = await ask(workspace, me, members, q, model)
+    const selected = selectModel(model, req.body)
+    const result = await ask(workspace, me, members, q, selected)
     await signed(req, res, async (tx, current) => {
       if (current.id !== me.id || revision !== (await tx.load()).revision)
         throw new Problem('Access or project data changed. Ask again.', 409)

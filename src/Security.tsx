@@ -9,9 +9,8 @@ import {
   LockKeyhole,
   Network,
   ShieldCheck,
-  Users,
 } from 'lucide-react'
-import type { Role, Access } from '../shared/model.ts'
+import type { Role, Access, Project } from '../shared/model.ts'
 import { roles } from '../shared/model.ts'
 import { Avatar, Modal, ModalTitle, request, useApp } from './ui.tsx'
 
@@ -25,28 +24,18 @@ export async function download(path: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function SecurityLinks() {
-  const { data, open, project } = useApp()
+export function SecurityLink() {
+  const { data, open } = useApp()
   if (!data.me.admin) return null
   return (
-    <section className="security-links">
-      <button onClick={() => open({ type: 'access' })}>
-        <Users />
-        <span>
-          <b>Project access</b>
-          <small>{project.name} · Roles and visibility</small>
-        </span>
-        <ChevronRight />
-      </button>
-      <button onClick={() => open({ type: 'security' })}>
-        <ShieldCheck />
-        <span>
-          <b>Security & audit</b>
-          <small>Deployment controls and event history</small>
-        </span>
-        <ChevronRight />
-      </button>
-    </section>
+    <button onClick={() => open({ type: 'security' })}>
+      <ShieldCheck />
+      <span>
+        <b>Security & audit</b>
+        <small>Deployment controls and event history</small>
+      </span>
+      <ChevronRight />
+    </button>
   )
 }
 function RoleSelect({ name, value, set }: { name: string; value: Role; set: (s: Role) => void }) {
@@ -60,17 +49,17 @@ function RoleSelect({ name, value, set }: { name: string; value: Role; set: (s: 
     </select>
   )
 }
-export function AccessPanel() {
-  const { data, project, open, act, busy, notify } = useApp()
+export function AccessPanel({ project }: { project: Project }) {
+  const { data, navigate, open, act, busy, notify } = useApp()
   const [revision] = useState(data.revision)
   const [access, set] = useState<Access>(project.access ?? { defaultRole: 'editor', grants: {} })
   return (
     <Modal label="Project access" className="permissions">
       <ModalTitle>Project access</ModalTitle>
       <div className="stack pad">
-        <button className="link settings-back" onClick={() => open({ type: 'settings' })}>
+        <button className="link settings-back" onClick={() => navigate(project.key, 'Project settings')}>
           <ArrowLeft size={14} />
-          Settings
+          Project settings
         </button>
         <div>
           <h2>{project.name}</h2>
@@ -164,7 +153,7 @@ export function SecurityPanel() {
       <div className="pad stack">
         <button className="link settings-back" onClick={() => open({ type: 'settings' })}>
           <ArrowLeft size={14} />
-          Settings
+          Workspace settings
         </button>
         <div className="security-grid">
           <div>

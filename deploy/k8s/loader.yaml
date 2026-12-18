@@ -13,7 +13,7 @@ spec:
     seccompProfile: {type: RuntimeDefault}
   containers:
     - name: load-model
-      image: jeeruh-postgres:0.4.1
+      image: jeeruh-postgres:0.5.0
       imagePullPolicy: Never
       command: [sleep, "3600"]
       securityContext:

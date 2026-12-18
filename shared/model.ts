@@ -185,8 +185,17 @@ export interface Workspace {
   filters?: SavedFilter[]
 }
 
+export interface IntegrationToken {
+  id: string
+  name: string
+  project: string
+  scope: 'read' | 'write'
+  expires: number
+}
+
 export interface Snapshot extends Workspace {
   security: {
+    integrations: boolean
     hardened: boolean
     isolated: boolean
     mfa: boolean
@@ -200,6 +209,8 @@ export interface Snapshot extends Workspace {
   members: Member[]
   me: User
   demo: boolean
+  models: string[]
+  personalKeyOrigin: string | null
   model: string | null
 }
 

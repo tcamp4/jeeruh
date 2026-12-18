@@ -1,8 +1,15 @@
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { createServer } from 'node:http'
+import { execFile } from 'node:child_process'
+import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
 import type { Server } from 'node:http'
 import assert from 'node:assert/strict'
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { TOTP, URI } from 'otpauth'
 import { settings, verify } from '../server/security.ts'
 import { protect } from '../server/privacy.ts'
@@ -966,3 +973,194 @@ test('supporting files are bound to their issue, download only, and removed with
   await post('action', { revision: rev + 3, action: { type: 'delete', id: row.id } }, owner)
   assert.equal((await get(1, owner)).status, 404)
 })
+
+test('LiteLLM aliases and personal keys are scoped per request and stay out of messages, audit and workspace', async (t) => {
+  const calls: { auth: string | undefined; body: string; path: string | undefined }[] = []
+  const gateway = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    calls.push({ auth: req.headers.authorization, body, path: req.url })
+    res.setHeader('Content-Type', 'application/json')
+    res.end(
+      JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ answer: 'Ready.', changes: [] }) } }],
+      }),
+    )
+  })
+  const url = await listen(t, gateway)
+  const env = {
+    JEERUH_AI_URL: url + '/v1',
+    JEERUH_AI_MODEL: 'standard',
+    JEERUH_AI_KEY: 'workspace-example',
+    JEERUH_AI_ALLOWED_MODELS: 'standard, private',
+    JEERUH_AI_PERSONAL_KEYS: 'true',
+  }
+  const { post, store, read } = await fixture(t, true, settings(env).model, env)
+  const q = { project: 'ORB', prompt: 'Draft a test plan' }
+  const state = await read()
+  assert.deepEqual(state.models, ['standard', 'private'])
+  assert.equal(state.personalKeyOrigin, url)
+  await post('ask', { ...q, apiKey: 'member-example', keyOrigin: 'https://old.example.org' }, '', 409)
+  await post('ask', { ...q, apiKey: 'member-example', keyOrigin: state.personalKeyOrigin, model: 'private' })
+  await post('ask', q)
+  assert.equal(calls[0].auth, 'Bearer member-example')
+  assert.equal(calls[0].path, '/v1/chat/completions')
+  assert.equal(JSON.parse(calls[0].body).model, 'private')
+  assert.equal(calls[1].auth, 'Bearer workspace-example')
+  assert.equal(JSON.parse(calls[1].body).model, 'standard')
+  await post('ask', { ...q, model: 'unknown' }, '', 403)
+  await post('ask', { ...q, apiKey: 'bad\nkey' }, '', 400)
+  const locked = await fixture(t, true, settings({ ...env, JEERUH_AI_PERSONAL_KEYS: 'false' }).model)
+  await locked.post('ask', { ...q, apiKey: 'member-example' }, '', 403)
+  assert.equal(calls.length, 2)
+  const audit = await store.tx((tx) => verify(tx.q, store.key, true))
+  assert.doesNotMatch(
+    JSON.stringify([calls.map((c) => c.body), audit, state]),
+    /workspace-example|member-example/,
+  )
+  assert.throws(() => settings({ ...env, JEERUH_AIR_GAP: 'true' }), /isolated/)
+  assert.throws(() => settings({ ...env, JEERUH_AI_URL: 'http:\/\/gateway.example.test' }), /HTTPS/)
+})
+
+test('developer tokens are scoped, digest-only, expire, and respect membership and live issue visibility', async (t) => {
+  const { post, read, base, store } = await fixture(t, false)
+  const owner = (await post('register', account)).cookie
+  const invite = (await post('invite', {}, owner)).data.token
+  const member = (await post('register', { ...account, email: 'member@example.test', invite })).cookie
+  const user = (await read(member)).me
+  const change = async (action: Action) =>
+    post('action', { action, revision: (await read(owner)).revision }, owner)
+  const hidden = { ...issueDefaults(null), title: 'restricted', restrictedTo: [(await read(owner)).me.id] }
+  await change({ type: 'create', project: 'PRJ', fields: hidden })
+  await change({
+    type: 'create',
+    project: 'PRJ',
+    fields: { ...issueDefaults(null), parent: 'PRJ-1', title: 'child' },
+  })
+  await change({ type: 'project', key: 'OUT', icon: 'orbit', name: 'Another project' })
+  await change({ type: 'create', project: 'OUT', fields: { ...issueDefaults(null), title: 'Outside' } })
+  const tokenRequest = { name: 'Local helper', project: 'PRJ' }
+  const { token, record } = (await post('tokens', tokenRequest, member)).data
+  assert.equal(record.scope, 'read')
+  const tool = (name: string, body: unknown, credential = token) =>
+    fetch(base + '/api/v1/tools/' + name, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + credential, 'X-Jeeruh': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  assert.equal((await tool('get_project', {}, 'invalid')).status, 401)
+  assert.equal((await tool('get_issue', { id: 'OUT-1' })).status, 404)
+  assert.equal((await tool('get_issue', { id: 'PRJ-2' })).status, 404)
+  assert.equal((await (await tool('search_issues', {})).json()).total, 0)
+  assert.equal((await tool('create_issue', { title: 'Attempt', revision: 1 })).status, 403)
+  await post('tokens/revoke', { id: record.id }, owner, 404)
+  const all = await (await fetch(base + '/api/tokens', { headers: { Cookie: member } })).json()
+  const storage = await store.tx(async (tx) => [
+    await tx.q.rows('SELECT * FROM integration_tokens'),
+    await verify(tx.q, store.key, true),
+  ])
+  assert.equal(all.length, 1)
+  assert.ok(!JSON.stringify([storage, all, await read(owner)]).includes(token))
+  const writable = (await post('tokens', { ...tokenRequest, scope: 'write' }, member)).data
+  const access = async (r: 'none' | 'viewer') =>
+    change({ type: 'access', project: 'PRJ', access: { defaultRole: r, grants: {} } })
+  await access('viewer')
+  await post('tokens', { ...tokenRequest, scope: 'write' }, member, 403)
+  assert.equal((await tool('add_comment', { id: 'PRJ-1', text: 'Test' }, writable.token)).status, 403)
+  await store.tx((tx) => tx.q.run('UPDATE integration_tokens SET expires=1 WHERE id=?', record.id))
+  assert.equal((await tool('get_project', {})).status, 401)
+  await access('none')
+  assert.equal((await tool('get_project', {}, writable.token)).status, 403)
+  await post('remove-member', { id: user.id }, owner)
+  assert.equal((await tool('get_project', {}, writable.token)).status, 401)
+  const disabled = await fixture(t, true, null, { JEERUH_INTEGRATIONS: 'false' })
+  await disabled.post('tokens', tokenRequest, '', 404)
+  assert.equal((await fetch(disabled.base + '/api/v1/openapi.json')).status, 404)
+  assert.equal(settings(guarded).policy.integrations, false)
+})
+
+test(
+  'MCP stdio discovery, JQL, tool writes, stale revisions, project scope and revocation',
+  { timeout: 25000 },
+  async (t) => {
+    const { base, post, read } = await fixture(t)
+    const { token, record } = (await post('tokens', { name: 'MCP test', project: 'ORB', scope: 'write' }))
+      .data
+    const connect = async (write = false) => {
+      const client = new Client({ name: 'jeeruh-tests', version: '1.0.0' })
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: ['--experimental-strip-types', 'server/mcp.ts'],
+        env: { JEERUH_URL: base, JEERUH_TOKEN: token, JEERUH_MCP_WRITE: String(write) },
+      })
+      t.after(() => client.close())
+      await client.connect(transport)
+      return client
+    }
+    const reader = await connect()
+    const names = (await reader.listTools()).tools.map((t) => t.name)
+    assert.deepEqual(names.sort(), ['get_issue', 'get_project', 'get_sprint', 'search_issues'])
+    const client = await connect(true)
+    const tools = await client.listTools()
+    assert.equal(tools.tools.length, 7)
+    const spec = await (await fetch(base + '/api/v1/openapi.json')).json()
+    assert.deepEqual(Object.keys(spec.paths).sort(), tools.tools.map((t) => '/api/v1/tools/' + t.name).sort())
+    const create = spec.paths['/api/v1/tools/create_issue'].post
+    assert.deepEqual(create.requestBody.content['application/json'].schema.required.sort(), [
+      'revision',
+      'title',
+    ])
+    assert.ok((await client.listPrompts()).prompts.some((p) => p.name === 'sprint_checkin'))
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await client.callTool({ name, arguments: args })
+      const structuredContent = r.structuredContent
+      if (!r.isError) assert.ok(structuredContent && typeof structuredContent === 'object')
+      return { ...r, structuredContent: structuredContent as Record<string, unknown> | undefined }
+    }
+    const start = await call('get_project')
+    assert.equal(start.structuredContent?.key, 'ORB', JSON.stringify(start))
+    const sprint = await call('get_sprint')
+    assert.equal(sprint.structuredContent?.total, 18)
+    const search = await call('search_issues', { query: 'key = ORB-142' })
+    assert.equal(search.structuredContent?.total, 1)
+    assert.equal((await call('get_issue', { id: 'NVA-35' })).isError, true)
+    const revision = start.structuredContent?.revision
+    const created = await call('create_issue', { title: 'MCP example', revision })
+    assert.ok(!created.isError, JSON.stringify(created))
+    const id = created.structuredContent?.id
+    assert.equal((await call('update_issue', { id, fields: { priority: 'Low' }, revision })).isError, true)
+    const updated = await call('update_issue', {
+      id,
+      fields: { priority: 'High' },
+      revision: created.structuredContent?.revision,
+    })
+    assert.ok(!updated.isError, JSON.stringify(updated))
+    await call('add_comment', { id, text: 'Checked', revision: updated.structuredContent?.revision })
+    const detail = await call('get_issue', { id, includeComments: true })
+    assert.match(JSON.stringify(detail.structuredContent), /Checked/)
+    assert.equal((await read()).issues[0].priority, 'High')
+    assert.equal((await read()).issues[0].sprint, null)
+    await post('tokens/revoke', { id: record.id })
+    assert.equal((await call('get_project')).isError, true)
+  },
+)
+
+test(
+  'the standup example reads a project using a token file and the stdio adapter',
+  { timeout: 20000 },
+  async (t) => {
+    const { post, base } = await fixture(t)
+    const { token } = (await post('tokens', { name: 'Standup', project: 'ORB' })).data
+    const dir = await mkdtemp(join(tmpdir(), 'jeeruh-test-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const path = join(dir, 'jeeruh.token')
+    await writeFile(path, token + '\n', { mode: 0o600 })
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, ['examples/standup.mjs'], {
+      env: { JEERUH_URL: base, JEERUH_TOKEN_FILE: path },
+      timeout: 15000,
+    })
+    assert.match(stdout, /ORB · Sprint 24/)
+    assert.match(stdout, /6\/18 issues/)
+    assert.ok(!(stdout + stderr).includes(token))
+  },
+)

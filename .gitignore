@@ -13,6 +13,9 @@ private/
 *.gguf
 *.age
 *.key
+*.token
+.mcp.json
+mcp.json
 *.pem
 *.crt
 *.agekey

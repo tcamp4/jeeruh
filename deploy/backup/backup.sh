@@ -22,6 +22,9 @@ case "${1:-backup}" in
     # Authenticate the entire archive before making any changes to the target.
     age -d -i /run/secrets/identity /restore/dump.age >/dev/null
     age -d -i /run/secrets/identity /restore/dump.age | pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d "$PGDATABASE"
-    psql -X -v ON_ERROR_STOP=1 -c 'DELETE FROM logins; DELETE FROM invites; DELETE FROM challenges;' ;;
+    psql -X -v ON_ERROR_STOP=1 -c 'DELETE FROM logins; DELETE FROM invites; DELETE FROM challenges;'
+    if [ "$(psql -XAtc "SELECT to_regclass('public.integration_tokens') IS NOT NULL")" = t ]; then
+      psql -X -v ON_ERROR_STOP=1 -c 'DELETE FROM integration_tokens'
+    fi ;;
   *) exit 2 ;;
 esac

@@ -1,20 +1,22 @@
-import { SecurityLinks, SecurityPanel, AccessPanel, download } from './Security.tsx'
+import { SecurityLink, SecurityPanel, AccessPanel, download } from './Security.tsx'
 import { lazy, Suspense, useState } from 'react'
-import { Check, Copy, Download, Plus, Search, UserRoundPlus, X } from 'lucide-react'
+import { Check, ChevronRight, Copy, Download, Plus, Search, UserRoundPlus, Users, X } from 'lucide-react'
 import { active, icons, isoDay, shortDate } from '../shared/model.ts'
-import type { ProjectIcon } from '../shared/model.ts'
+import type { Project, ProjectIcon } from '../shared/model.ts'
 import { Avatar, IssueKey, Modal, ModalTitle, ProjectMark, Spark, request, useApp } from './ui.tsx'
 import type { Overlay } from './ui.tsx'
+import { DeveloperAccess, DeveloperLink } from './DeveloperAccess.tsx'
 import { Agent } from './Agent.tsx'
 const IssueEditor = lazy(() => import('./IssueEditor.tsx').then((m) => ({ default: m.IssueEditor })))
 import { IssueList } from './Board.tsx'
 
-function ProjectForm({ edit }: { edit: boolean }) {
-  const { project, open, act, navigate, busy } = useApp()
-  const [name, setName] = useState(edit ? project.name : '')
-  const [key, setKey] = useState(edit ? project.key : '')
-  const [icon, setIcon] = useState<ProjectIcon>(edit ? project.icon : 'box')
-  const title = edit ? 'Project settings' : 'New project'
+function ProjectForm({ project }: { project?: Project }) {
+  const { open, act, navigate, busy } = useApp()
+  const [name, setName] = useState(project?.name ?? '')
+  const [key, setKey] = useState(project?.key ?? '')
+  const [icon, setIcon] = useState<ProjectIcon>(project?.icon ?? 'box')
+  const edit = !!project
+  const title = edit ? 'Edit project' : 'New project'
   return (
     <Modal label={title}>
       <ModalTitle>{title}</ModalTitle>
@@ -66,7 +68,7 @@ function ProjectForm({ edit }: { edit: boolean }) {
           {edit ? 'Save project' : 'Create project'}
         </button>
         {edit && (
-          <button type="button" className="link" onClick={() => navigate(key, 'Project setup')}>
+          <button type="button" className="link" onClick={() => navigate(key, 'Project settings')}>
             Workflow, fields and automation
           </button>
         )}
@@ -362,7 +364,7 @@ function Team() {
 }
 
 function Settings() {
-  const { data, project, open, act, busy, notify } = useApp()
+  const { data, open, act, busy, notify } = useApp()
   const [name, setName] = useState(data.name)
   return (
     <Modal label="Workspace settings">
@@ -397,17 +399,18 @@ function Settings() {
             </button>
           )}
         </form>
-        <div className="inline-actions">
-          <button disabled={!data.me.admin} className="button" onClick={() => open({ type: 'editProject' })}>
-            <ProjectMark icon={project.icon} size={18} />
-            Edit project
+        <section className="security-links">
+          <button onClick={() => open({ type: 'team' })}>
+            <Users />
+            <span>
+              <b>Members</b>
+              <small>People in this workspace</small>
+            </span>
+            <ChevronRight />
           </button>
-          <button className="button" onClick={() => open({ type: 'team' })}>
-            Members
-          </button>
-        </div>
-        <div className="divider" />
-        <SecurityLinks />
+          <SecurityLink />
+          {data.security.integrations && <DeveloperLink />}
+        </section>
         <h3>
           <Spark />
           Jeeruh AI
@@ -532,7 +535,11 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
   const { project, data } = useApp()
   switch (panel.type) {
     case 'access':
-      return <AccessPanel />
+    case 'editProject': {
+      const target = data.projects.find((p) => p.key === panel.project)
+      if (!target || !data.me.admin) return null
+      return panel.type === 'access' ? <AccessPanel project={target} /> : <ProjectForm project={target} />
+    }
     case 'security':
       return <SecurityPanel />
     case 'issue':
@@ -554,11 +561,12 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
       return <SearchPanel />
     case 'team':
       return <Team />
+    case 'developer':
+      return <DeveloperAccess />
     case 'settings':
       return <Settings />
     case 'project':
-    case 'editProject':
-      return <ProjectForm edit={panel.type === 'editProject'} />
+      return <ProjectForm />
     case 'plan':
       return <SprintForm finish={false} plan planId={panel.planId} />
     case 'sprint':

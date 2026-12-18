@@ -1,0 +1,185 @@
+.modal.developer {
+  width: min(600px, 95vw);
+}
+.developer .stack {
+  gap: 16px;
+}
+.developer h3 {
+  font-size: 16px;
+  letter-spacing: -0.35px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.developer h3 + .hint {
+  margin: 5px 0 0;
+}
+.dev-tabs {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.dev-tabs button {
+  color: var(--muted);
+  gap: 7px;
+  padding: 0 2px 11px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dev-tabs button[aria-pressed='true'] {
+  color: var(--purple);
+  border-color: var(--purple);
+}
+.token-fields,
+.token-scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.token-fields label,
+.token-scope button {
+  min-width: 0;
+}
+.token-scope button {
+  text-align: left;
+  border: 1px solid var(--border);
+  padding: 14px 12px;
+  border-radius: 10px;
+  gap: 10px;
+  justify-content: flex-start;
+  font-size: 14px;
+}
+.token-scope button[aria-pressed='true'] {
+  color: var(--purple);
+  background: #f7f5ff;
+  border-color: #9983fc;
+  box-shadow: 0 0 0 1px #8566ff22;
+}
+.token-scope small,
+.token-entry small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.token-form > .primary {
+  align-self: flex-start;
+}
+.token-list {
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+}
+.token-list h3 span {
+  padding: 1px 7px;
+  font-size: 12px;
+  background: #f1f1f8;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.token-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 0;
+  font-size: 14px;
+}
+.token-entry > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.token-entry svg {
+  color: var(--purple);
+}
+.token-entry .link {
+  font-size: 13px;
+}
+.token-result {
+  border-radius: 12px;
+  background: #f7f5ff;
+  padding: 16px;
+}
+.token-result h3 {
+  color: var(--purple);
+}
+.token-result input,
+.client-config {
+  font:
+    12px/1.65 ui-monospace,
+    monospace;
+}
+.client-config {
+  background: #1d1b32;
+  color: #e6e4fe;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.client-config > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #2c2946;
+  padding: 10px 16px;
+}
+.client-config button {
+  margin-left: auto;
+  color: white;
+  gap: 6px;
+  font-size: 13px;
+}
+.client-config pre {
+  margin: 0;
+  overflow: auto;
+  padding: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.dev-setup .link {
+  align-self: flex-start;
+}
+.model-preferences {
+  text-align: left;
+  background: #f8f7fe;
+  padding: 12px;
+  border: 1px solid #e6e1ff;
+  border-radius: 12px;
+  display: grid;
+  gap: 9px;
+  max-height: 31dvh;
+  overflow: auto;
+  margin: 0 0 10px;
+}
+.model-preferences .hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.model-preferences .check {
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .developer .pad {
+    padding: 16px;
+  }
+  .dev-tabs {
+    gap: 12px;
+  }
+  .dev-tabs button {
+    font-size: 13px;
+  }
+  .token-entry {
+    flex-wrap: wrap;
+  }
+  .token-entry > div {
+    min-width: 115px;
+  }
+  .token-scope button {
+    flex-direction: column;
+    align-items: start;
+    font-size: 13px;
+    padding: 10px;
+  }
+}

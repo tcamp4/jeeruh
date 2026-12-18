@@ -28,7 +28,7 @@ spec:
           configMap: {name: model-digest}
       initContainers:
         - name: verify
-          image: jeeruh-postgres:0.4.1
+          image: jeeruh-postgres:0.5.0
           imagePullPolicy: Never
           command: [sha256sum, -c, /approved/sha256sum]
           securityContext: &restricted
@@ -40,7 +40,7 @@ spec:
             - {name: checksum, mountPath: /approved, readOnly: true}
       containers:
         - name: model
-          image: jeeruh-model:0.4.1
+          image: jeeruh-model:0.5.0
           imagePullPolicy: Never
           args: [-m, /weights/model.gguf, --alias, jeeruh-local, --offline, --no-webui, --no-slots, --log-disable, --host, "0.0.0.0", --port, "8080", -c, "8192", -np, "1"]
           securityContext: *restricted
@@ -77,7 +77,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: jeeruh
-          image: jeeruh:0.4.1
+          image: jeeruh:0.5.0
           imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false

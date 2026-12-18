@@ -186,7 +186,7 @@ const paths: Record<Page, string> = {
   Backlog: 'backlog',
   Issues: 'issues',
   Releases: 'releases',
-  'Project setup': 'setup',
+  'Project settings': 'setup',
   Reports: 'reports',
   Timeline: 'timeline',
   Insights: 'insights',

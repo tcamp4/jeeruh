@@ -37,8 +37,35 @@ export interface Model {
   url: string
   name: string
   key?: string
+  models?: string[]
+  personalKeys?: boolean
   structured?: boolean
   privacy?: 'redact' | 'block' | 'off'
+}
+
+// Credentials never enter the prompt, transcript, audit event or shared model object.
+export function selectModel(base: Model | null, request: unknown) {
+  const choice = z
+    .object({
+      model: z.string().min(1).max(180).optional(),
+      keyOrigin: z.string().optional(),
+      apiKey: z
+        .string()
+        .trim()
+        .min(1)
+        .max(1024)
+        .regex(/^[!-~]+$/)
+        .optional(),
+    })
+    .parse(request)
+  if (choice.model && (!base || !(base.models ?? [base.name]).includes(choice.model)))
+    throw new Problem('Choose a configured model.', 403)
+  if (choice.apiKey && !base?.personalKeys) throw new Problem('Personal keys are disabled.', 403)
+  if (!base) return null
+  // A browser tab can outlive a change to the configured gateway.
+  if (choice.apiKey && choice.keyOrigin !== new URL(base.url).origin)
+    throw new Problem('The model endpoint changed. Reopen the chat and check the destination.', 409)
+  return { ...base, name: choice.model ?? base.name, key: choice.apiKey ?? base.key }
 }
 
 function rebalance({ open, members }: Context, assignOnly: boolean) {

@@ -8,7 +8,7 @@ A single team can test planning, ranking, assignment, releases, local automation
 
 Jira [team-managed spaces can enable or disable sprints](https://support.atlassian.com/jira-software-cloud/docs/enable-sprints/). Company-managed spaces can use [multiple boards based on saved filters](https://support.atlassian.com/jira-software-cloud/docs/create-a-board-based-on-filters/) with [a board switcher](https://support.atlassian.com/jira-software-cloud/docs/switch-between-projects-and-boards/).
 
-Jeeruh has one **Board** per project. Owners choose the default in **Project setup → Workflow**. A person can use the mode dropdown on Board without changing the default or moving an issue.
+Jeeruh has one **Board** per project. Owners choose the default in **⋯ → Project settings → Workflow** beside the project name. A person can use the mode dropdown on Board without changing the default or moving an issue.
 
 | Mode | Work shown | New work starts in |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Both modes support Columns, List and Calendar. Future sprints live in Backlog. C
 
 1. Use an isolated test workspace. Make a project with the right access settings before importing anything. Set the project default to **No access** and grant only the people who should see the import. Use fictional work first.
 2. Download the [four-row sample](jira-example.csv) or follow Atlassian's [CSV export instructions](https://support.atlassian.com/jira/kb/how-to-export-issues-from-jira-cloud-in-csv-format/). Export one project per file. Include **Issue key** and **Summary**, plus **Issue id**, **Parent key** or **Parent** where applicable. Include the source security level when available. Preserve the original export separately.
-3. In the target project, open **Project setup**. Create any extra statuses and matching custom fields. Check required fields, transition rules and automations first. They run during import. A sequential workflow accepts new work only in To do.
+3. In the target project, open **⋯ → Project settings** beside its name. Create any extra statuses and matching custom fields. Check required fields, transition rules and automations first. They run during import. A sequential workflow accepts new work only in To do.
 4. Open **Issues → Import Jira CSV**. Select a UTF-8 file with comma or semicolon delimiters. Use at most 500 rows and 5 MiB per file. Mapped values must fit the 512 KiB request body. Split long descriptions into smaller batches of rows.
 5. Match unknown statuses and assignees, then review the warnings. Resolve missing parents, duplicates and invalid rows before continuing. An explicit nonempty security level stops the import. **An export can omit this column.** Independently verify every issue may be shared with every member of the destination project. Keep restricted work in a separately scoped destination.
 6. Confirm the mapping and import. The server commits a batch in one transaction. If a row fails, the whole batch stays unapplied. Import parents in the same batch as their children or import the parents first and refer to them by original key.

@@ -353,7 +353,7 @@ export function Views({ refresh }: { refresh: () => Promise<void> }) {
   switch (page) {
     case 'Issues':
       return <Issues />
-    case 'Project setup':
+    case 'Project settings':
       return data.me.admin ? <ProjectSetup /> : <div className="empty">Owner access required.</div>
     case 'Releases':
       return <Releases issues={projectIssues} />

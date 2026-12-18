@@ -1,6 +1,6 @@
 # Run Jeeruh inside a hospital network
 
-This is an installation and evaluation guide for Jeeruh 0.4.1. Use synthetic tasks first. Complete the [security and privacy review](hipaa.md) with the hospital before handling patient information. A hospital can operate the whole stack without a hosted model, a cloud account, outbound internet or vendor access.
+This is an installation and evaluation guide for Jeeruh 0.5.0. Use synthetic tasks first. Complete the [security and privacy review](hipaa.md) with the hospital before handling patient information. A hospital can operate the whole stack without a hosted model, a cloud account, outbound internet or vendor access.
 
 The deployment uses one Jeeruh server, PostgreSQL 17, [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) with local GGUF weights, Caddy with a locally supplied certificate, and [age](https://github.com/FiloSottile/age) for backups. Docker Engine with Compose v2 or later, OpenSSL, a POSIX shell and a SHA-256 utility are sufficient on the destination. Images run on Linux. An internal Kubernetes alternative is [documented separately](kubernetes.md).
 
@@ -60,11 +60,13 @@ The provisioning container should exit successfully. It sets up the schema, limi
 Open [Jeeruh on localhost](https://localhost:8443). Retrieve `private/keys/setup` through a secure channel. The first owner enters this token once, chooses credentials and enrolls a time-based authenticator. The QR code is generated locally. Do not screenshot the QR code or share a factor. Protect recovery material with approved custodians. The local login flow has no self-service password or authenticator recovery. Prefer hospital-managed identity for staff lifecycle and recovery.
 
 1. In **Settings → Security & audit**, confirm MFA, PostgreSQL, encryption, internal inference and blocking. A hardened session expires after 15 idle minutes or eight hours total. A server override can set `JEERUH_IDLE_MINUTES` from 1 to 30.
-2. Invite a synthetic second account. A link works once for 48 hours. New hardened projects start with no member access. Grant Viewer or Editor in **Settings → Project access**. Confirm restricted issues, attached files, activity, search and model context respect that scope. Owners always see everything. A single workspace shares a member directory among people with projects in common.
+2. Invite a synthetic second account. A link works once for 48 hours. New hardened projects start with no member access. Grant Viewer or Editor in **⋯ → Project access** beside the project's name. Confirm restricted issues, attached files, activity, search and model context respect that scope. Owners always see everything. A single workspace shares a member directory among people with projects in common.
 3. In **Ask Jeeruh**, ask an open-ended question about a synthetic issue. Inspect the reply and the `agent.reply` audit event. Test a synthetic MRN and expect an HTTP 422 before model dispatch. Built-in planning shortcuts work without calling the model. Confirm a proposal has no effect until an editor approves it.
 4. Test idle sign-out, a denied export, account removal, a signed audit export and a full restore. Record measured recovery time. Keep deployment and model evaluation evidence.
 
 ## AI privacy
+
+The hardened profile fixes the local model endpoint and disables personal inference keys, developer tokens, HTTP project tools and MCP. Keep the standard deployment's gateway and integration examples separate from this installation.
 
 The hardened default `JEERUH_AI_PRIVACY=block` rejects common identifier patterns in model-bound text. `redact` substitutes detected matches. The hardened profile rejects `off`. These checks can miss names, free text and uncommon formats, and can overblock harmless dates. The filter does not sanitize saved issues, attachments or downloads. The built-in algorithms run on authorized data within the app. Review [exact context fields](self-hosting.md#model-configuration-and-data-flow). Model requests are scoped to the caller and recent context. Jeeruh stores no chat transcript on the server. Keep prompt logging disabled across proxies, inference and monitoring tools. This is a project planning tool. Exclude clinical advice and patient-care decisions.
 
@@ -90,7 +92,7 @@ Generate a distinct age identity on a **separate recovery workstation** with the
 
 ```sh
 umask 077
-docker run --rm --network none jeeruh-backup:0.4.1 keygen > recovery.agekey
+docker run --rm --network none jeeruh-backup:0.5.0 keygen > recovery.agekey
 ```
 
 On the Jeeruh host, set `AGE_RECIPIENT` to that public `age1…` string. If you chose another Compose project, export its `COMPOSE_PROJECT_NAME`. Schedule `sh scripts/backup.sh` with the project directory as its working directory. The script streams a PostgreSQL [custom dump](https://www.postgresql.org/docs/current/app-pgdump.html) through age to `private/backups/*.dump.age`. Move successful archives to independent protected storage. Alert on failures, stale or incomplete files and low space. Apply your retention policy. Back up model artifacts, deployment settings, identity infrastructure and encryption keys separately. JSON exports are plaintext and omit authentication and attachments.

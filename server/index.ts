@@ -45,7 +45,9 @@ if (dev) {
         deny: [
           '.env',
           '.env.*',
-          '**/*.{crt,pem,key,age,gguf}',
+          '**/*.{crt,pem,key,age,gguf,token}',
+          '**/.mcp.json',
+          '**/mcp.json',
           '**/private/**',
           '**/releases/**',
           '**/.git/**',

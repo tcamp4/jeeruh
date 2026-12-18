@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jeeruh — Open-source issue tracking with local AI</title>
+  <meta name="description" content="A self-hosted Jira alternative for sprint planning, issue tracking and local AI. Run Jeeruh with Docker, connect LiteLLM or build on its MCP server and HTTP API.">
+  <meta name="theme-color" content="#090910">
+  <link rel="canonical" href="https://jeeruh.com/">
+  <meta property="og:title" content="Jeeruh — Issue tracking, on your terms.">
+  <meta property="og:description" content="An open-source Jira alternative. Bring your own servers, models and tools.">
+  <meta property="og:url" content="https://jeeruh.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://jeeruh.com/preview.png">
+  <meta property="og:image:alt" content="Jeeruh, an open-source issue tracker with local AI">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/jeeruh.svg">
+  <link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/instrument.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css">
+  <script src="/sky.js" defer></script>
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true"><symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.79-.25.79-.56l-.01-2.16c-3.22.7-3.9-1.36-3.9-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.38.96.11-.75.4-1.26.74-1.56-2.57-.3-5.28-1.29-5.28-5.74 0-1.27.45-2.31 1.19-3.12-.12-.3-.51-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11.07 11.07 0 0 1 5.8 0C17.16 5.17 18.14 5.48 18.14 5.48c.63 1.6.24 2.78.12 3.08.74.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.3 5.72.42.36.79 1.07.79 2.16l-.01 3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol></svg>
+  <header class="wide" id="top">
+    <a class="brand" href="#top"><img src="/jeeruh.svg" alt="" width="35" height="35">Jeeruh</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#product">Product</a>
+      <a href="#ai">Local AI</a>
+      <a href="#developers">Developers</a>
+      <a href="@repo#readme">Docs {{ArrowUpRight}}</a>
+    </nav>
+    <a class="source" href="@repo"><svg aria-hidden="true"><use href="#git"/></svg> GitHub {{ArrowUpRight}}</a>
+    <button class="navtoggle" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation">{{Menu}}{{X}}</button>
+  </header>
+  <main id="main">
+    <div class="sky" aria-hidden="true"><canvas></canvas></div>
+    <section class="hero" aria-labelledby="title">
+      <a class="announcement" href="#developers"><span>{{Sparkles}} v0.5</span> MCP support is here {{ChevronRight}}</a>
+      <h1 id="title">Issue tracking,<br><em>on your terms.</em></h1>
+      <p>An open-source Jira alternative with a built-in AI agent.<br class="desktop"> Run the board and the model on your own infrastructure.</p>
+      <div class="actions"><a class="button main" href="#start">Start self-hosting {{ArrowRight}}</a><a class="button" href="@repo"><svg aria-hidden="true"><use href="#git"/></svg> View on GitHub</a></div>
+    </section>
+    <section class="showcase wide" aria-label="Product tour" id="product">
+      <div class="frame">
+        <div class="controls">
+          <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div id="views" role="group" aria-label="Preview a feature">
+            <button data-view="board" aria-pressed="true">{{Columns3}}Board</button>
+            <button data-view="list" aria-pressed="false">{{List}}List</button>
+            <button data-view="timeline" aria-pressed="false">{{ChartGantt}}Timeline</button>
+            <button data-view="reports" aria-pressed="false">{{ChartPie}}Reports</button>
+            <button data-view="agent" aria-pressed="false">{{Sparkles}}AI agent</button>
+          </div>
+          <button id="expand" aria-label="Expand preview" title="Expand preview">{{Maximize2}}</button>
+        </div>
+        <button class="image" aria-label="Open full-size product screenshot">
+          <img id="preview" src="/board.webp" width="1980" height="1335" alt="Orbit sprint board with issues arranged by status" fetchpriority="high">
+        </button>
+      </div>
+      <div class="caption">
+        <button data-step="-1" aria-label="Previous view">{{ArrowLeft}}</button>
+        <p aria-live="polite">Keep sprints and Kanban on one board. Drag issues between stages.</p>
+        <button data-step="1" aria-label="Next view">{{ArrowRight}}</button>
+      </div>
+    </section>
+    <section class="features wide" aria-label="Planning features">
+      <article>{{SquarePen}}<h3>Start with the details.</h3><p>Write reproducible bug reports with templates, code blocks, checklists and attachments.</p><button data-shot="compose">See the editor {{ArrowUpRight}}</button></article>
+      <article>{{GitFork}}<h3>Plan around blockers.</h3><p>Follow dependencies and see which deadlines are at risk when a teammate is out.</p><button data-shot="insights">Explore insights {{ArrowUpRight}}</button></article>
+      <article>{{Import}}<h3>Bring your backlog.</h3><p>Preview Jira CSV imports, map fields and bring over epics, issues and subtasks.</p><a href="@repo/blob/main/docs/jira.md">Migration guide {{ArrowUpRight}}</a></article>
+    </section>
+    <section class="spot wide" id="ai">
+      <div class="story">
+        <span class="eyebrow">{{Sparkles}} Jeeruh AI</span>
+        <h2>Your agent.<br><em>Your model.</em></h2>
+        <p>Ask for a sprint brief, trace a blocker or rebalance the team's work. Check each proposed change before it reaches the board.</p>
+        <ul>
+          <li>{{Cpu}}<span><b>Run locally.</b> Start with Qwen2.5 1.5B on your CPU. No GPU or API key required.</span></li>
+          <li>{{KeyRound}}<span><b>Bring your gateway.</b> Connect LiteLLM, choose model aliases and opt into personal keys.</span></li>
+          <li>{{Unplug}}<span><b>Skip the model.</b> Four built-in planning tools work without inference.</span></li>
+        </ul>
+        <a class="textlink" href="@repo#models-and-keys">Compare AI options {{ArrowUpRight}}</a>
+      </div>
+      <button class="detail" data-shot="agent" aria-label="Open full Jeeruh AI preview"><img loading="lazy" src="/agent.webp" alt="Jeeruh's workload balance proposal waiting for approval"></button>
+    </section>
+    <section class="spot wide dev" id="developers">
+      <div class="story">
+        <span class="eyebrow">{{CodeXml}} For developers</span>
+        <h2>Build on <em>Jeeruh.</em></h2>
+        <p>Connect an assistant over MCP or call the HTTP API from your own tools. Start with read-only access to a single project. Enable writes when you're ready.</p>
+        <div class="devlinks">
+          <a href="@repo/blob/main/docs/developers.md#connect-an-mcp-client">{{Plug}} Connect an MCP client {{ArrowUpRight}}</a>
+          <a href="@repo/blob/main/docs/developers.md#http-api">{{Braces}} HTTP API and OpenAPI 3.1 {{ArrowUpRight}}</a>
+          <a href="@repo/blob/main/examples/standup.mjs">{{FileCode}} Read the standup example {{ArrowUpRight}}</a>
+        </div>
+      </div>
+      <div class="console">
+        <div class="bar">{{Terminal}} standup.mjs <span>Node.js 24</span></div>
+        <pre><code><i>// With a connected MCP client</i>
+<b>const</b> result = <b>await</b> client.<u>callTool</u>({
+  name: <strong>'get_sprint'</strong>,
+  arguments: {}
+})
+
+<b>const</b> sprint = result.structuredContent
+console.<u>log</u>(sprint.name, sprint.done,
+  <strong>'of'</strong>, sprint.total, <strong>'done'</strong>)</code></pre>
+        <div class="out">{{ChevronRight}} Sprint 24 &nbsp; 6 of 18 done</div>
+      </div>
+    </section>
+    <section class="install" id="start">
+      <span class="eyebrow">{{Terminal}} Quick start</span>
+      <h2>Make it <em>yours.</em></h2>
+      <p>Use Git and Docker Compose v2 on your own machine.</p>
+      <div class="console">
+        <div class="bar" id="presets" role="group" aria-label="Install options">
+          <button data-preset="ai" aria-pressed="true">With local AI</button>
+          <button data-preset="app" aria-pressed="false">App only</button>
+          <button id="copy" aria-label="Copy commands">{{Copy}}<span aria-live="polite">Copy</span></button>
+        </div>
+        <pre><code id="commands">git clone https://github.com/tcamp4/jeeruh.git
+cd jeeruh
+docker compose -f compose.ai.yaml up --build -d --wait</code></pre>
+      </div>
+      <p class="note" aria-live="polite">The first run downloads 1.12 GB of model weights. Open <b>127.0.0.1:3000</b> to create your workspace.</p>
+      <a class="textlink" href="@repo/blob/main/docs/self-hosting.md">Read the deployment guide {{ArrowUpRight}}</a>
+    </section>
+  </main>
+  <footer class="wide">
+    <div><a class="brand" href="#top"><img src="/jeeruh.svg" width="31" height="31" alt="">Jeeruh</a><span>Open source under the <a href="@repo/blob/main/LICENSE">MIT license</a>.</span></div>
+    <div><a href="@repo">GitHub</a><a href="@repo/blob/main/CONTRIBUTING.md">Contribute</a><a href="@repo/issues">Issues</a><a href="/third-party.txt">Credits</a><a href="/instrument-license.txt">Type license</a></div>
+  </footer>
+  <dialog aria-label="Screenshot viewer">
+    <div class="dialogbar"><span></span><button aria-label="Close preview">{{X}}</button></div>
+    <div class="zoom"><img alt=""></div>
+  </dialog>
+</body>
+</html>

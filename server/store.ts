@@ -145,6 +145,10 @@ export class Tx {
       readAt: Number(row.readAt),
     }
   }
+  async account(uid: string) {
+    const row = await this.q.one('SELECT * FROM users WHERE id=?', uid)
+    return row ? this.person(row) : null
+  }
   async members(): Promise<Member[]> {
     const rows = await this.q.rows(
       'SELECT id,name,email,avatar,admin,"readAt" FROM users ORDER BY admin DESC,id',

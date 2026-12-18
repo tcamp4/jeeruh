@@ -1,3 +1,4 @@
+import { ProjectActions } from './ProjectActions.tsx'
 import { receives } from '../shared/model.ts'
 import { useState } from 'react'
 import {
@@ -18,7 +19,6 @@ import {
   PanelLeft,
   Plus,
   Search,
-  Settings2,
   Settings,
   Star,
   UserRoundPlus,
@@ -106,19 +106,27 @@ export function Sidebar({
             const expanded = project.key === p.key && folded !== p.key
             return (
               <div key={p.key}>
-                <button
-                  className={'nav-item project-name' + (expanded ? ' expanded' : '')}
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    setFolded(expanded ? p.key : null)
-                    if (p.key !== project.key) navigate(p.key, 'Board')
-                  }}
-                >
-                  <ProjectMark icon={p.icon} size={21} />
-                  <span>{p.name}</span>
-                  {favorites.includes(p.key) && <Star className="favorite" fill="currentColor" size={12} />}
-                  {expanded ? <ChevronDown /> : <ChevronRight />}
-                </button>
+                <div className="project-row">
+                  <button
+                    className={
+                      'nav-item project-name' +
+                      (expanded ? ' expanded' : '') +
+                      (project.key === p.key && page === 'Project settings' ? ' selected' : '')
+                    }
+                    title={p.name}
+                    aria-expanded={expanded}
+                    onClick={() => {
+                      setFolded(expanded ? p.key : null)
+                      if (p.key !== project.key) navigate(p.key, 'Board')
+                    }}
+                  >
+                    <ProjectMark icon={p.icon} size={21} />
+                    <span>{p.name}</span>
+                    {favorites.includes(p.key) && <Star className="favorite" fill="currentColor" size={12} />}
+                    {expanded ? <ChevronDown /> : <ChevronRight />}
+                  </button>
+                  {data.me.admin && <ProjectActions project={p} sidebar onNavigate={() => setFolded(null)} />}
+                </div>
                 {expanded && (
                   <div className="subnav">
                     {sections.map(([label, Icon]) => (
@@ -131,15 +139,6 @@ export function Sidebar({
                         {label}
                       </button>
                     ))}
-                    {data.me.admin && (
-                      <button
-                        className={'nav-item' + (page === 'Project setup' ? ' selected' : '')}
-                        onClick={() => go('Project setup')}
-                      >
-                        <Settings2 />
-                        Project setup
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -256,15 +255,6 @@ export function Header({
                       <button
                         onClick={() => {
                           setMenu(false)
-                          open({ type: 'editProject' })
-                        }}
-                      >
-                        <Settings2 />
-                        Project settings
-                      </button>
-                      <button
-                        onClick={() => {
-                          setMenu(false)
                           open({ type: 'project' })
                         }}
                       >
@@ -276,6 +266,7 @@ export function Header({
                 </div>
               )}
             </div>
+            {data.me.admin && <ProjectActions key={project.key} project={project} />}
           </>
         )}
         <span className="slash">/</span>
@@ -407,14 +398,6 @@ export function Banner() {
                 <button
                   onClick={() => {
                     setMenu(false)
-                    open({ type: 'access' })
-                  }}
-                >
-                  Project access
-                </button>
-                <button
-                  onClick={() => {
-                    setMenu(false)
                     open({ type: 'sprint' })
                   }}
                 >
@@ -437,15 +420,6 @@ export function Banner() {
               }}
             >
               Sprint history
-            </button>
-            <button
-              disabled={!data.me.admin}
-              onClick={() => {
-                setMenu(false)
-                open({ type: 'editProject' })
-              }}
-            >
-              Project settings
             </button>
           </div>
         )}
@@ -494,7 +468,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
         if (
           mobile &&
           (e.target as Element).closest(
-            'aside button:not(.project-name):not(.profile button):not(.brand-row button)',
+            'aside button:not(.project-name):not(.project-trigger):not(.profile button):not(.brand-row button)',
           )
         )
           setMobile(false)

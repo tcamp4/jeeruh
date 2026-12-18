@@ -63,12 +63,25 @@ export function Agent({ prompt }: { prompt?: string }) {
   const { data, project, open, act, busy } = useApp()
   const [thread, setThread] = useState<Exchange[]>([])
   const [input, setInput] = useState('')
+  const [chosen, setChosen] = useState(data.model)
+  const [keyOrigin, setKeyOrigin] = useState<string | null>(null)
+  const personal = !!keyOrigin && keyOrigin === data.personalKeyOrigin
+  const [apiKey, setKey] = useState('')
+  const [showOptions, setOptions] = useState(false)
+  const configurable = !!data.personalKeyOrigin || data.models.length > 1
+  const keyMissing = !!keyOrigin && (!personal || !apiKey.trim())
+  useEffect(() => {
+    if (keyOrigin && keyOrigin !== data.personalKeyOrigin) {
+      setKey('')
+      setKeyOrigin(null)
+    }
+  }, [data.personalKeyOrigin, keyOrigin])
   const [waiting, setWaiting] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const started = useRef(false)
   async function send(text: string) {
-    if (waiting || !text.trim()) return
+    if (waiting || !text.trim() || keyMissing) return
     const prompt = text.trim()
     setInput('')
     setWaiting(true)
@@ -81,7 +94,14 @@ export function Agent({ prompt }: { prompt?: string }) {
           { role: 'user', text: t.prompt },
           { role: 'assistant', text: (t.reply?.answer ?? '').slice(0, 6000) },
         ])
-      const reply = await request<AgentReply>('ask', { project: project.key, history, prompt })
+      const reply = await request<AgentReply>('ask', {
+        project: project.key,
+        history,
+        prompt,
+        model: chosen ?? undefined,
+        apiKey: personal ? apiKey.trim() : undefined,
+        keyOrigin: keyOrigin ?? undefined,
+      })
       setThread([...thread, { prompt, reply }])
     } catch (e) {
       setThread([...thread, { prompt, error: (e as Error).message }])
@@ -117,7 +137,12 @@ export function Agent({ prompt }: { prompt?: string }) {
         <button
           className="icon"
           disabled={waiting || busy}
-          onClick={() => setThread([])}
+          onClick={() => {
+            setThread([])
+            setKey('')
+            setKeyOrigin(null)
+            setOptions(false)
+          }}
           title="New chat"
           aria-label="New chat"
         >
@@ -223,6 +248,57 @@ export function Agent({ prompt }: { prompt?: string }) {
         ))}
       </div>
       <div className="compose">
+        {showOptions && configurable && (
+          <div className="model-preferences">
+            {data.models.length > 1 && (
+              <label>
+                Model
+                <select disabled={waiting} value={chosen ?? ''} onChange={(e) => setChosen(e.target.value)}>
+                  {data.models.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {data.personalKeyOrigin && (
+              <>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    disabled={waiting || !window.isSecureContext}
+                    checked={personal}
+                    onChange={(e) => {
+                      setKeyOrigin(e.target.checked ? data.personalKeyOrigin : null)
+                      setKey('')
+                    }}
+                  />
+                  Use my API key for this chat
+                </label>
+                {!window.isSecureContext && (
+                  <p className="hint">Open Jeeruh over HTTPS or loopback to use your own key.</p>
+                )}
+                {personal && (
+                  <>
+                    <input
+                      aria-label="Personal API key"
+                      type="password"
+                      autoComplete="off"
+                      placeholder="Personal API key"
+                      maxLength={1024}
+                      value={apiKey}
+                      disabled={waiting}
+                      onChange={(e) => setKey(e.target.value)}
+                    />
+                    <p className="hint">
+                      Sent through Jeeruh to <b>{data.personalKeyOrigin}</b>. Cleared when you close or reset
+                      the chat.
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <div className="prompt">
           <textarea
             ref={box}
@@ -243,15 +319,25 @@ export function Agent({ prompt }: { prompt?: string }) {
           <button
             className="button primary"
             aria-label="Send prompt"
-            disabled={!input.trim() || waiting || busy}
+            disabled={!input.trim() || waiting || busy || keyMissing}
             onClick={() => void send(input)}
           >
             <ArrowUp size={18} />
           </button>
         </div>
-        <button className="agent-mode" onClick={() => open({ type: 'settings' })}>
-          {data.model
-            ? (data.security.isolated ? 'On-premises · ' : 'Configured · ') + data.model
+        <button
+          className="agent-mode"
+          aria-expanded={configurable ? showOptions : undefined}
+          onClick={() => (configurable ? setOptions(!showOptions) : open({ type: 'settings' }))}
+        >
+          {chosen
+            ? (personal
+                ? 'Personal key · '
+                : data.security.isolated
+                  ? 'On-premises · '
+                  : configurable
+                    ? 'Model · '
+                    : 'Configured · ') + chosen
             : 'Local mode · Connect a language model'}
           <ArrowUpRight size={13} />
         </button>

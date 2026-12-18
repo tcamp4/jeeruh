@@ -30,7 +30,7 @@ spec:
         - {name: password, secret: {secretName: postgres-auth}}
       containers:
         - name: postgres
-          image: jeeruh-postgres:0.4.1
+          image: jeeruh-postgres:0.5.0
           imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false
@@ -75,7 +75,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: provision
-          image: jeeruh:0.4.1
+          image: jeeruh:0.5.0
           imagePullPolicy: Never
           command: [node, --experimental-strip-types, server/provision.ts]
           securityContext:

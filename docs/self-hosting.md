@@ -18,7 +18,10 @@ Set options in a local `.env` file or supply them through your deployment system
 | JEERUH_AI_URL | empty | Chat API base including its prefix |
 | JEERUH_AI_MODEL | empty | Model identifier served by that API |
 | JEERUH_AI_PRIVACY | redact | Filter common identifiers in requests sent to the model. Options are redact, block and off. |
-| JEERUH_AI_KEY | empty | Optional bearer token held on the server |
+| JEERUH_AI_KEY | empty | Optional bearer key for all workspace users. Native Node can read JEERUH_AI_KEY_FILE instead. |
+| JEERUH_AI_ALLOWED_MODELS | default model only | Comma-separated aliases for the chat model selector. Include JEERUH_AI_MODEL. |
+| JEERUH_AI_PERSONAL_KEYS | false | Let users supply a key for one chat at the configured endpoint. Requires HTTPS to the model or loopback, disabled in isolated mode. |
+| JEERUH_INTEGRATIONS | true | Allow project tokens, the HTTP tools API, OpenAPI and the MCP adapter on standard installations. |
 | HOST | 127.0.0.1 | Native Node listen address |
 | PORT | 3000 | Native production port. Development defaults to 5173 |
 | JEERUH_DB | data/jeeruh.sqlite | Native production SQLite path. Docker uses /data/jeeruh.sqlite |
@@ -36,7 +39,7 @@ Replace the domain with one pointing to that server. Set `JEERUH_SECURE_COOKIE=t
 
 ## Accounts and data
 
-The first local account owns the workspace. Standard projects grant members editor access by default. Owners set a project default and per-member overrides in **Settings → Project access**. Viewers can read, editors can also create, update and comment. Only owners manage projects, sprints, membership, deletion, access, exports and audit history. Owners can restrict an issue to selected project members. Owners always retain access. Issue permissions apply to comments and attachments. Removing a member ends their sessions and clears their assignments. Their comments remain. Revoke active invitations separately. Each invitation works once for 48 hours. Jeeruh sends no email.
+The first local account owns the workspace. Standard projects grant members editor access by default. Owners use **⋯** beside a project name to open **Project access** for its default role and per-member overrides. **Project settings** in the same menu opens workflow, fields, components and automation. The sidebar **Settings** button always opens workspace settings. Viewers can read, editors can also create, update and comment. Only owners manage projects, sprints, membership, deletion, access, exports and audit history. Owners can restrict an issue to selected project members. Owners always retain access. Issue permissions apply to comments and attachments. Removing a member ends their sessions and clears their assignments. Their comments remain. Revoke active invitations separately. Each invitation works once for 48 hours. Jeeruh sends no email.
 
 Local passwords use scrypt with random salts. Jeeruh stores digests of session and invitation tokens. Standard sessions expire after 14 days or one hour of inactivity. The most recent 600 activity entries drive the inbox. Calendar days use UTC. Archive audit exports independently. The standard install stores its automatically generated audit key in the database, which provides limited assurance against database administrators.
 
@@ -48,9 +51,36 @@ The server reads a versioned workspace document, scopes each response to the cal
 
 Native Node can use `DATABASE_URL_FILE` with a PostgreSQL connection URL. A new encrypted installation can set `JEERUH_DATA_KEY_FILE` and `JEERUH_AUDIT_KEY_FILE` to separate files containing 64 random hexadecimal characters each. `JEERUH_REQUIRE_MFA=true` requires a data key for local accounts. Enabling encryption on an existing plaintext database requires a separate migration. The server refuses mismatched keys. See [hospital deployment](hospital.md) for a complete working configuration.
 
+## Developer access
+
+Workspace owners and members with project access can issue short-lived tokens for one project under **Settings → Developer access**. New tokens default to read-only. Editors can issue write tokens. Share the [MCP and HTTP guide](developers.md) with developers and review which clients may receive project data. A client can forward its results to an external model even when Jeeruh runs inference locally. The local AI preset isolates the inference service only.
+
+Set `JEERUH_INTEGRATIONS=false` and recreate the service to disable the token and tool routes. Disabling the routes leaves existing token records in the database. Revoke unneeded tokens before switching them back on. The hardened profile, required MFA and OpenID Connect always disable these routes. The HTTP tools and the assistant both require the user's current project access.
+
 ## Model configuration and data flow
 
-Set both `JEERUH_AI_URL` and `JEERUH_AI_MODEL` to enable your model. The URL must be reachable from the server process or container. Jeeruh appends `/chat/completions` and sends a non-streaming request with `response_format` set to `{"type":"json_object"}`. It uses a 60-second timeout. If supplied, the key is sent as a bearer token. Use HTTPS for remote endpoints. To switch back to local mode, clear both variables and the key and restart the service.
+Set both `JEERUH_AI_URL` and `JEERUH_AI_MODEL` to enable your model. The URL must be reachable from the server process or container. Jeeruh appends `/chat/completions` and sends a non-streaming request with `response_format` set to `{"type":"json_object"}`. It uses a 60-second timeout. If supplied, the key is sent as a bearer token. Use HTTPS for remote endpoints. To run only the built-in actions, unset all model, alias and key options and recreate the service.
+
+### LiteLLM and compatible gateways
+
+For an existing [LiteLLM proxy](https://docs.litellm.ai/docs/proxy/user_keys), use standard `compose.yaml`. Substitute your gateway address and its model names in `.env`. The first alias is the default in this example. Every listed alias must support chat completions and JSON output.
+
+```dotenv
+JEERUH_AI_URL=https://gateway.example.org/v1
+JEERUH_AI_MODEL=team-default
+JEERUH_AI_ALLOWED_MODELS=team-default,engineering
+JEERUH_AI_PERSONAL_KEYS=true
+```
+
+- **Shared credential** — Set `JEERUH_AI_KEY` in your deployment environment to a restricted [virtual key](https://docs.litellm.ai/docs/proxy/virtual_keys) for the workspace. Keep the proxy administrator key out of the app. Omit `JEERUH_AI_PERSONAL_KEYS` for shared access only.
+- **Personal credential** — Opt in with `JEERUH_AI_PERSONAL_KEYS=true`. In **Ask Jeeruh**, click the model name below the prompt, select a model and check **Use my API key for this chat**. Check the displayed origin before entering a key. Access the app over HTTPS or local loopback. Jeeruh sends that key as a bearer credential to the configured origin for model requests, in place of the workspace key. A rejected personal key does not trigger a retry with the workspace key.
+- **Individual billing** — If each user needs their own credentials, leave the shared key unset and configure the gateway to reject anonymous requests. Enforce per-user model access, budgets and rate limits on the gateway. The model list in Jeeruh applies to the whole workspace.
+
+Apply changes with `docker compose up --build -d --wait`. Try *“Draft two test cases for the most recent bug”* to exercise the proxy. Built-in shortcuts need no inference. A 401 or 403 from the model calls for checking the key, gateway policy and model name. A 404 often means the API prefix or alias is wrong.
+
+Personal keys live in the open chat's memory. Unchecking the option, choosing **New chat** or closing the panel clears the key. The browser sends it to Jeeruh over the same connection as the prompt. Jeeruh does not save it to workspace data, local storage, the chat transcript or audit events. Both the Jeeruh server and the model gateway handle the key in plaintext in memory. Disable request body and authorization header logging throughout the route and review the gateway's own retention policy. Users cannot supply arbitrary model URLs.
+
+### Network and context
 
 For a model server on a Docker Desktop host, a typical address is `http://host.docker.internal:11434/v1` if the server listens on that port and supports the API. Use the exact model identifier installed on that host. For another container on a shared network, use its service name and internal port. Inside a container, 127.0.0.1 points back to that container.
 
@@ -67,6 +97,8 @@ The built-in backlog triage command uses project-local examples even when a mode
 Model proposals support issue creation and updates. The server validates proposals against a copy of the workspace. Only the separate confirmation action can commit them, with the same validation and a revision check. The model has no tool for running commands, deleting issues, managing accounts or changing configuration.
 
 ## Backup and restore
+
+A full SQLite backup includes project token digests. Restoring an older backup can reactivate unexpired tokens revoked after the backup. Restore with `JEERUH_INTEGRATIONS=false` and keep the service isolated until you have reviewed and revoked affected tokens. The managed PostgreSQL restore script clears these grants.
 
 The owner export contains readable data from all projects, including restricted issues. For a full recovery including users, sessions and attachments, back up the entire volume. Protect backups like live credentials. The following commands assume the default Compose service name and create an offline copy with a short interruption.
 
@@ -105,6 +137,8 @@ Jeeruh 0.4.1 keeps the previous database format, encryption bindings, audit sign
 After restarting, confirm you see the expected workspace, issues and attachments. Verify the audit chain and a backup before returning the service to users. If you see first-time setup unexpectedly, stop and check the volume and project name.
 
 ## Upgrades
+
+Version 0.5 adds the `integration_tokens` table. SQLite and self-managed schema initialization create it automatically. With `JEERUH_MANAGED_SCHEMA=true`, rerun the matching [provisioning step](../server/provision.ts) with database administrator credentials before starting the updated app. Decide whether to allow developer tokens before opening access to your team. Existing project setup links ending in `/setup` continue to work.
 
 Back up first. From the same project directory, replace the source with the next release, preserve `.env` and run `docker compose up -d --build`. Check the service health and sign in. Avoid `docker compose down -v` on a live installation because it removes the data volume.
 

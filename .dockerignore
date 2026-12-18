@@ -6,6 +6,7 @@
 !server/
 !src/
 !tests/
+!examples/
 !public/
 !shared/
 !LICENSE

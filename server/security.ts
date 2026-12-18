@@ -93,6 +93,7 @@ export interface SSO {
   acr: string
 }
 export interface Policy {
+  integrations: boolean
   hardened: boolean
   isolated: boolean
   secure: boolean
@@ -155,7 +156,11 @@ export function settings(input = process.env) {
   const idle = Number(env.JEERUH_IDLE_MINUTES || (hardened ? 15 : 60))
   if (!Number.isInteger(idle) || idle < 1 || idle > (hardened ? 30 : 1440))
     throw new Error('Invalid idle timeout')
+  const personalKeys = flag('JEERUH_AI_PERSONAL_KEYS')
+  const integrations =
+    !hardened && !mfa && !sso && (env.JEERUH_INTEGRATIONS === undefined || flag('JEERUH_INTEGRATIONS'))
   const policy: Policy = {
+    integrations,
     hardened,
     isolated,
     mfa,
@@ -169,8 +174,16 @@ export function settings(input = process.env) {
   const { JEERUH_AI_URL: url, JEERUH_AI_MODEL: name } = env
   let model: Model | null = null
   if (!!url !== !!name) throw new Error('Provide both JEERUH_AI_URL and JEERUH_AI_MODEL')
+  if (personalKeys && (!url || isolated))
+    throw new Error('Personal keys require a configured, non-isolated model endpoint')
   if (url && name) {
     const parsed = new URL(url)
+    if (
+      personalKeys &&
+      parsed.protocol !== 'https:' &&
+      !['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname)
+    )
+      throw new Error('Use HTTPS or a loopback endpoint for personal keys')
     if (
       !['http:', 'https:'].includes(parsed.protocol) ||
       parsed.password ||
@@ -181,14 +194,27 @@ export function settings(input = process.env) {
       throw new Error('Invalid inference URL')
     if (isolated && !['http://model:8080/v1', 'http://127.0.0.1:8080/v1'].includes(url))
       throw new Error('Isolated inference is restricted to the internal model service')
-    if (
-      (isolated || env.JEERUH_AI_ALLOWED_MODELS) &&
-      !env.JEERUH_AI_ALLOWED_MODELS?.split(',')
-        .map((s) => s.trim())
-        .includes(name)
-    )
+    const allowed = [
+      ...new Set(
+        env.JEERUH_AI_ALLOWED_MODELS?.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean) ?? [],
+      ),
+    ]
+    if ((isolated || env.JEERUH_AI_ALLOWED_MODELS) && !allowed.includes(name))
       throw new Error('Model is not on the allowlist')
-    model = { url, name, structured: isolated, key: secret('JEERUH_AI_KEY', env), privacy }
+    const models = [name, ...(isolated ? [] : allowed.filter((m) => m !== name))]
+    if (models.length > 40 || models.some((m) => m.length > 180 || /[\x00-\x1f]/.test(m)))
+      throw new Error('Check configured model names')
+    model = {
+      url,
+      name,
+      models,
+      personalKeys,
+      structured: isolated,
+      key: secret('JEERUH_AI_KEY', env),
+      privacy,
+    }
   }
   return { policy, model, encryption, audit }
 }

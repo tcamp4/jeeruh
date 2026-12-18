@@ -14,6 +14,7 @@ services:
       JEERUH_AI_MODEL: qwen2.5-1.5b
       JEERUH_AI_ALLOWED_MODELS: qwen2.5-1.5b
       JEERUH_AI_KEY: ""
+      JEERUH_AI_PERSONAL_KEYS: "false"
     networks: [default, inference]
     depends_on:
       model: {condition: service_healthy}

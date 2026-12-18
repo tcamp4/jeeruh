@@ -1,20 +1,31 @@
 <p align="center">
-  <img src="docs/masthead.svg" width="100%" alt="Jeeruh — Self-hosted issue tracking with a local AI agent">
+  <img src="docs/masthead.svg" width="100%" alt="Jeeruh — Self-hosted issue tracking with local AI and MCP">
 </p>
 
 <p align="center">
-  <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
-  <a href="#inside-jeeruh">Product tour</a> &nbsp;·&nbsp;
-  <a href="#moving-from-jira">Moving from Jira</a> &nbsp;·&nbsp;
-  <a href="#ask-jeeruh">Local AI</a> &nbsp;·&nbsp;
-  <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a> &nbsp;·&nbsp;
-  <a href="LICENSE">MIT license</a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
+  <a href="#quick-start"><img src="docs/badges/compose.svg" alt="Docker Compose"></a>
+  <a href="#models-and-keys"><img src="docs/badges/model.svg" alt="Local AI · 1.5B"></a>
+  <a href="#connect-mcp"><img src="docs/badges/mcp.svg" alt="MCP · 7 tools"></a>
+  <a href="docs/developers.md#http-api"><img src="docs/badges/api.svg" alt="OpenAPI 3.1"></a>
 </p>
 
-[![Jeeruh board showing an active sprint, its completion count and a four-column workflow](docs/board.webp)](docs/board.webp)
+<p align="center">
+  <a href="https://jeeruh.fly.dev">Website</a> &nbsp;·&nbsp;
+  <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
+  <a href="#models-and-keys">LiteLLM &amp; keys</a> &nbsp;·&nbsp;
+  <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
+  <a href="#inside-jeeruh">Product tour</a> &nbsp;·&nbsp;
+  <a href="#moving-from-jira">Jira import</a> &nbsp;·&nbsp;
+  <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
+  <a href="docs/developers.md">API docs</a>
+</p>
 
-**Jeeruh** (pronounced *JEE-ruh*) is an open-source alternative to Jira for teams that want to run their own issue tracker and AI. Plan a sprint, trace a blocker through the backlog, or see how the plan changes when someone is out. Jeeruh can suggest edits. You decide which ones reach the board.
+**Jeeruh** (*JEE-ruh*) is an open-source Jira alternative you can run on your own infrastructure. Plan a sprint, trace a blocker and ask your local AI agent to rebalance the workload. Review the exact changes before they reach the board.
+
+[![An Orbit sprint with Jeeruh proposing two assignments and waiting for approval](docs/screenshots/agent.webp)](docs/screenshots/agent.webp)
+
+**New in 0.5** &nbsp; Choose a model through [LiteLLM](#models-and-keys), connect an assistant over [MCP](#connect-mcp) or build a [standup script](examples/standup.mjs). Workspace owners can now open **⋯** beside any project name to edit that project's settings and access.
 
 ## Quick start
 
@@ -32,7 +43,7 @@ Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspac
 
 On first launch, Docker builds Jeeruh, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
 
-1. Open **Project setup → Edit project** and name your first project.
+1. Open **⋯ → Edit project** beside the project name and name your first project.
 2. Choose **Create issue → Templates → Bug report**, write the steps, and save.
 3. Open **Ask Jeeruh** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
 
@@ -60,11 +71,74 @@ If port 3000 is busy, set `JEERUH_PORT=3100` in a local `.env` file before start
 
 </details>
 
+## Models and keys
+
+| How you run Jeeruh | What powers the assistant |
+| --- | --- |
+| **Local AI quick start** · `compose.ai.yaml` | **Qwen2.5 1.5B Instruct** in 4-bit Q4_K_M format, served by llama.cpp. Downloaded once and kept on your machine. |
+| **App only** · `compose.yaml` | No model by default. [Built-in actions](#ask-jeeruh) still handle sprint briefs, blocker tracing, triage and workload balancing. |
+| **Your own endpoint** · `compose.yaml` | A LiteLLM proxy or another OpenAI-compatible chat completions service with JSON output. Choose the model size, provider and hardware. |
+| **Disconnected installation** · [offline guide](docs/hospital.md#choose-a-model) | Supply an approved local GGUF. The optional SmolLM2 **360M** example is a smoke test for installation. |
+
+### Bring your own LiteLLM proxy
+
+Use standard Compose for your own gateway. If you started the local AI preset, first run `docker compose -f compose.ai.yaml down` in the same directory. Keep the data volume. In your local `.env`, substitute the base URL and aliases from your [LiteLLM proxy](https://docs.litellm.ai/docs/proxy/user_keys).
+
+```dotenv
+JEERUH_AI_URL=https://gateway.example.org/v1
+JEERUH_AI_MODEL=team-default
+JEERUH_AI_ALLOWED_MODELS=team-default,engineering
+JEERUH_AI_PERSONAL_KEYS=true
+```
+
+- **One workspace key** — Set `JEERUH_AI_KEY` to a restricted [virtual key](https://docs.litellm.ai/docs/proxy/virtual_keys) in the server environment. Leave out `JEERUH_AI_PERSONAL_KEYS` to disable personal keys.
+- **Individual keys** — With the opt-in above, open **Ask Jeeruh → Model** below the prompt. Choose an alias and select **Use my API key for this chat**. Check the destination shown. Jeeruh passes the key to that gateway for model requests and clears it when you reset or close the chat.
+
+Run `docker compose up --build -d --wait`. Try *“Draft three tests for our login flow.”* The operator controls the endpoint and model list. Review [data flow, HTTPS and logging](docs/self-hosting.md#litellm-and-compatible-gateways) before connecting a provider. Personal keys are disabled in isolated mode.
+
+## Connect MCP
+
+Give an assistant access to **one project** or build an integration without running a model. Ask *“Which issues are blocked this sprint, and what has to ship first?”*
+
+1. In **Settings → Developer access**, create a **Read only** token. Choose a project and expiry. Save the token in a private file outside the checkout.
+2. On the client machine, install **Node.js 24** and run `npm ci` in your Jeeruh checkout.
+3. Open **MCP setup**, copy the configuration, replace the two paths and restart your MCP client. [Full configuration and example](docs/developers.md#connect-an-mcp-client).
+
+<p align="center">
+  <a href="docs/screenshots/personal.webp"><img width="22%" src="docs/screenshots/personal.webp" alt="Choose a model and personal key in Ask Jeeruh"></a>
+  <a href="docs/screenshots/tokens.webp"><img width="40%" src="docs/screenshots/tokens.webp" alt="Create a scoped, expiring project token"></a>
+  <a href="docs/screenshots/mcp.webp"><img width="33%" src="docs/screenshots/mcp.webp" alt="Copy the MCP client configuration"></a>
+</p>
+
+| Default access | Tools |
+| --- | --- |
+| Read | `get_project` · `get_sprint` · `search_issues` · `get_issue` |
+| Opt-in writes | `create_issue` · `update_issue` · `add_comment` |
+
+The stdio adapter also provides the `sprint_checkin` prompt. Writes require editor access, a write token and `JEERUH_MCP_WRITE=true` in the MCP client. **A write token permits direct HTTP changes immediately.** Use a client approved to handle your data. The hardened, MFA-required and SSO profiles disable developer tokens.
+
+<details>
+<summary><strong>Try the included standup client with a read-only token</strong></summary>
+
+From your checkout after `npm ci`, set your origin and token path. The [example](examples/standup.mjs) launches the MCP server, reads the active sprint and prints completed work, points and blocked issue keys.
+
+```sh
+export JEERUH_URL=http://127.0.0.1:3000
+export JEERUH_TOKEN_FILE="$HOME/.config/jeeruh/standup.token"
+node examples/standup.mjs
+```
+
+</details>
+
+**Building an integration?** Fetch `GET /api/v1/openapi.json` on your instance, [call the HTTP tools](docs/developers.md#http-api) or [add a tool](docs/developers.md#add-a-tool). One catalog supplies the HTTP input schemas, OpenAPI and MCP.
+
 ## Inside Jeeruh
 
 ### One board, two ways to plan
 
-Open **Board** and pick **Sprint** for the active sprint or **Kanban** to include unscheduled backlog work. The switch keeps your filters and layout in place. Issues keep their rank, status and sprint assignment. Owners set the team default under **Project setup → Workflow**.
+Open **Board** and pick **Sprint** for the active sprint or **Kanban** to include unscheduled backlog work. The switch keeps your filters and layout in place. Issues keep their rank, status and sprint assignment. Owners set the team default under **⋯ → Project settings → Workflow**.
+
+[![Active sprint board with the project menu beside the title and a four-column workflow](docs/board.webp)](docs/board.webp)
 
 Choose **Columns**, **List** or **Calendar** in either mode. Drag a List row to reorder it, or drop it on a status to move it through the workflow. On a phone, drag the grip. With a keyboard, focus the grip and press <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>↓</kbd>. Everyone using manual order sees the change.
 
@@ -90,11 +164,13 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 | **Review delivery** | Check sprint burndown and velocity, open issues by status, compare time estimates and run saved filters from Reports. |
 | **Control access** | Set default and per-member project roles, restrict individual issues and review signed audit events. Subtasks respect their parent’s visibility. |
 
-### See how work is going
+### Explore the workspace
 
-| Review an AI proposal | Test a capacity change |
+**Settings** covers the whole workspace. Use **⋯** beside a project in the sidebar or page header for **Project settings**, **Edit project** and **Project access**. You can edit a different project's name or access while keeping your current board open.
+
+| Manage a project | Test a capacity change |
 | :---: | :---: |
-| [![Jeeruh proposing two assignments with an explicit approval button](docs/screenshots/agent.webp)](docs/screenshots/agent.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
+| [![Nova Mobile’s project menu opened from a different board](docs/screenshots/project-menu.webp)](docs/screenshots/project-menu.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
 | **Set workflow rules** | **Search and bulk edit** |
 | [![Workflow settings with a five-stage board and a limit on Testing](docs/screenshots/workflow.webp)](docs/screenshots/workflow.webp) | [![Issue navigator with a project query and selectable rows](docs/screenshots/issues.webp)](docs/screenshots/issues.webp) |
 | **Track a release** | **Review sprint progress** |
@@ -171,7 +247,9 @@ npm run dev
 
 Open the [local demo](http://127.0.0.1:5173). The sample database lives in `data/demo.sqlite`. Run `npm test` for the test suite and `npm run build` for type checking and the production build. To run without Docker, use `npm start` after building. It serves a separate workspace at [port 3000](http://127.0.0.1:3000).
 
-[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/jeeruh/issues/new) · [Checks](https://github.com/tcamp4/jeeruh/actions/workflows/checks.yml)
+Build the public website separately with `npm run site:build`. See [website development](CONTRIBUTING.md#public-website) for the preview and deployment steps.
+
+[Developer guide](docs/developers.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tcamp4/jeeruh/issues/new) · [Checks](https://github.com/tcamp4/jeeruh/actions/workflows/checks.yml)
 
 ## License
 
