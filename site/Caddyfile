@@ -24,9 +24,24 @@
     Referrer-Policy "no-referrer"
     X-Content-Type-Options "nosniff"
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Cache-Control "no-cache"
+    ?Cache-Control "no-cache"
   }
-  @assets path *.webp *.woff2 *.svg *.png
-  header @assets Cache-Control "public, max-age=3600"
+  # Only Vite's content-hashed files can be cached across releases.
+  @hashed {
+    path /demo/assets/*
+    file
+  }
+  header @hashed Cache-Control "public, max-age=31536000, immutable"
+  @media {
+    path *.webp *.woff2 *.svg *.png *.jpg *.mp4 *.webm
+    not path /demo/assets/*
+    file
+  }
+  header @media Cache-Control "public, max-age=3600, s-maxage=86400"
+  @stylesAndScripts {
+    path /site.css /site.js /tour.css /tour.js
+    file
+  }
+  header @stylesAndScripts Cache-Control "public, max-age=300"
   file_server
 }
