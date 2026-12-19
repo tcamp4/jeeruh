@@ -4,7 +4,7 @@ The original demo art was generated with the built-in image generation tool and 
 
 ## Public website
 
-The two ribbons on the marketing page are drawn in [sky.js](../site/sky.js). The product tour and social preview are captures of Backlog Bear with fictional data. The website additionally serves [Instrument Serif Italic](https://github.com/Instrument/instrument-serif) locally under the SIL Open Font License. The website build includes its license in `instrument-license.txt`.
+The interactive walkthrough uses the fictional Orbit workspace, including its issue artwork and avatars. The screenshots and [recordings](../site/demos/) use the same demo data. The website serves [Geist](https://github.com/vercel/geist-font) locally under the SIL Open Font License. The website build includes its license in `geist-license.txt`.
 
 ## Demo avatars
 

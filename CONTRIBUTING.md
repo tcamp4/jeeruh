@@ -31,10 +31,20 @@ The marketing site in `site/` is a separate static build. It uses the product sc
 
 ```sh
 npm run site:build
-python3 -m http.server 4173 --bind 127.0.0.1 --directory site/dist
+npx vite preview site --host 127.0.0.1 --port 4173 --strictPort
 ```
 
 Open [the local website](http://127.0.0.1:4173) and check the tour, full-size previews, navigation and quick-start clipboard on both desktop and phone layouts. Keep `site/dist/` limited to generated public files. The social preview in `site/preview.png` is a 1200 × 630 screenshot of the page header.
+
+The build uses the checked-in files in `site/demos/`. To refresh them, run `npm run build`, install Playwright locally with `npm install --no-save --package-lock=false playwright` and run `npx playwright install chromium`. Video capture also needs FFmpeg with libx264 and libvpx-vp9.
+
+```sh
+node --experimental-strip-types site/capture.mjs phone
+node --experimental-strip-types site/capture.mjs board compose insights agent
+npm run site:build
+```
+
+Each capture starts the Rust app in a temporary demo workspace. The videos zoom in on the relevant controls and add a pointer to the recorded interactions. Check the output for readable text, accurate actions and fictional data before publishing.
 
 The [Fly configuration](site/fly.toml) and [Caddyfile](site/Caddyfile) serve only this static site. For your own deployment, replace the application name, canonical domain, social metadata, redirect and sitemap URLs. After building, deploy from the root with `fly deploy site --remote-only --ha=false` to your own app. The tracker has its own Dockerfile and deployment guides.
 

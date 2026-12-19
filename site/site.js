@@ -31,6 +31,7 @@ function showView(index) {
   active = (index + views.length) % views.length
   const name = views[active].dataset.view
   views.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)))
+  select('.image source').srcset = '/' + name + '-phone.png'
   select('#preview').src = '/' + name + '.webp'
   select('#preview').alt = description[name]
   select('.caption p').textContent = description[name]
@@ -48,11 +49,12 @@ function preview(name) {
   dialog.showModal()
   select('.zoom').scrollLeft = 0
 }
-document
-  .querySelectorAll('#expand,.image,[data-shot]')
-  .forEach((btn) =>
-    btn.addEventListener('click', () => preview(btn.dataset.shot || views[active].dataset.view)),
-  )
+document.querySelectorAll('#expand,.image,[data-shot]').forEach((btn) =>
+  btn.addEventListener('click', () => {
+    btn.closest('dialog')?.close()
+    preview(btn.dataset.shot || views[active].dataset.view)
+  }),
+)
 select('dialog button').addEventListener('click', () => dialog.close())
 dialog.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close()
