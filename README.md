@@ -1,38 +1,42 @@
 <p align="center">
-  <img src="docs/masthead.svg" width="100%" alt="Backlog Bear — Self-hosted issue tracking with local AI and MCP">
+  <a href="https://backlogbear.com/">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/masthead-phone.png">
+      <img src="docs/masthead.png" width="100%" alt="Backlog Bear — Open-source issue tracking.">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
-  <a href="#quick-start"><img src="docs/badges/compose.svg" alt="Docker Compose"></a>
-  <a href="#models-and-keys"><img src="docs/badges/model.svg" alt="Local AI · 1.5B"></a>
-  <a href="#connect-mcp"><img src="docs/badges/mcp.svg" alt="MCP · 7 tools"></a>
-  <a href="docs/developers.md#http-api"><img src="docs/badges/api.svg" alt="OpenAPI 3.1"></a>
+  Plan sprints and track bugs on your own servers.<br>
+  A local AI agent suggests changes for you to review.
 </p>
 
 <p align="center">
-  <a href="https://backlogbear.com">Website</a> &nbsp;·&nbsp;
-  <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
-  <a href="#performance">Performance</a> &nbsp;·&nbsp;
-  <a href="#models-and-keys">LiteLLM &amp; keys</a> &nbsp;·&nbsp;
+  <a href="#quick-start"><strong>Get started</strong></a> &nbsp;·&nbsp;
+  <a href="https://backlogbear.com/#demos">See it in action</a> &nbsp;·&nbsp;
+  <a href="#models-and-keys">Local AI</a> &nbsp;·&nbsp;
   <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
-  <a href="#inside-backlog-bear">Product tour</a> &nbsp;·&nbsp;
-  <a href="#moving-from-jira">Jira import</a> &nbsp;·&nbsp;
-  <a href="#deployment-options">Self-hosting</a> &nbsp;·&nbsp;
-  <a href="docs/developers.md">API docs</a>
+  <a href="docs/developers.md#http-api">HTTP API</a> &nbsp;·&nbsp;
+  <a href="#deployment-options">Self-hosting</a>
 </p>
 
-**Backlog Bear** is an open-source issue tracker with an AI agent you can run on your own infrastructure. Plan a sprint, trace a blocker and ask your local AI agent to rebalance the workload. Review the exact changes before they reach the board.
-
-[![An Orbit sprint with Backlog Bear proposing two assignments and waiting for approval](docs/screenshots/agent.webp)](docs/screenshots/agent.webp)
-
-**Now running on Rust** &nbsp; In a local workspace with 10,000 issues, the median time to edit a title dropped from **179.54 ms to 79.36 ms** with compact replies. [Compare all four workspace sizes](#performance) or [upgrade an existing installation](docs/self-hosting.md#upgrading-to-the-rust-server).
+<p align="center">
+  <a href="https://backlogbear.com/#demos">
+    <picture>
+      <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/demos/sprint-phone.png">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/demos/sprint.png">
+      <source media="(max-width: 600px)" srcset="docs/demos/sprint-phone.webp">
+      <img src="docs/demos/sprint.webp" width="100%" alt="One day in Sprint 24. Maya hands off a design, Alex files a bug, and the team tests a change in capacity. Open the interactive walkthrough.">
+    </picture>
+  </a>
+</p>
 
 ## Quick start
 
-Already running an earlier version? Follow the [rename and upgrade guide](docs/self-hosting.md#upgrading-to-backlog-bear) to keep the same workspace.
+Already running an earlier release? See the [rename guide](docs/self-hosting.md#upgrading-to-backlog-bear) and [Rust upgrade steps](docs/self-hosting.md#upgrading-to-the-rust-server) to keep your workspace.
 
-You need **Git** and **Docker with Compose v2**. Run these three lines from a connected computer.
+Start with **Git** and **Docker Compose v2**. These commands build Backlog Bear and run its AI agent on your CPU. **No GPU or API key is required.**
 
 ```sh
 git clone https://github.com/tcamp4/backlogbear.git
@@ -42,26 +46,29 @@ docker compose -f compose.ai.yaml up --build -d --wait
 
 Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** and create your workspace. The first person to register becomes the owner. Backlog Bear binds to loopback by default. Finish setup and [configure HTTPS](docs/self-hosting.md#deployment) before inviting your team.
 
-On first launch, Docker builds Backlog Bear, downloads the [Qwen2.5 1.5B Instruct model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB), and verifies its SHA-256 checksum. The model runs on your CPU through llama.cpp. **No API key or GPU is required.** The first start can take a few minutes.
+The first run needs an internet connection to download the [Qwen2.5 1.5B Instruct weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (1.12 GB). The [download script](scripts/fetch-quickstart-model.sh) verifies the SHA-256 checksum and stores the model locally for llama.cpp. Allow a few minutes for the first build and download.
+
+**Prefer the app without a model?** Use `docker compose up --build -d --wait` in place of the last line. You can also [connect LiteLLM or use your own keys](#models-and-keys).
+
+### Try your first issue
 
 1. Open **⋯ → Edit project** beside the project name and name your first project.
 2. Choose **Create issue → Templates → Bug report**, write the steps, and save.
 3. Open **Ask Backlog Bear** and try *“Suggest two test cases for the bug I just filed.”* For a proposed assignment plan, choose **Balance the workload**.
 
 <details>
-<summary><strong>Run without a language model, stop, restart, or troubleshoot</strong></summary>
+<summary><strong>Stop, restart, or troubleshoot your installation</strong></summary>
 
-From the cloned directory, start just the app and SQLite with the following command. Sprint briefs, dependency tracing, workload balancing and backlog triage still work.
-
-```sh
-docker compose up --build -d --wait
-```
-
-For the local AI setup, inspect startup, stop both services, or bring them back with these commands.
+For the local AI setup, inspect the services and recent logs from the cloned directory.
 
 ```sh
 docker compose -f compose.ai.yaml ps -a
 docker compose -f compose.ai.yaml logs --tail 80 weights model backlogbear
+```
+
+Stop the services or restart them with the same volumes.
+
+```sh
 docker compose -f compose.ai.yaml down
 docker compose -f compose.ai.yaml up -d --wait
 ```
@@ -72,22 +79,87 @@ If port 3000 is busy, set `BACKLOGBEAR_PORT=3100` in a local `.env` file before 
 
 </details>
 
-## Performance
+[Explore the features](#inside-backlog-bear) · [Import from Jira](#moving-from-jira) · [Review benchmarks](#performance) · [Develop locally](#develop-locally)
 
-When you rename an issue, the Rust server can return the changed issue and activity updates without sending the whole board again. At **10,000 issues**, that cut the response from **5.8 MB to 3 KB** after decompression. Clients that need the full workspace can still request it.
+## Inside Backlog Bear
 
-| Issues | Node.js full | Rust full | Rust compact | Compact speedup |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 | 4.68 ms | 4.34 ms | **3.27 ms** | 1.4× |
-| 1,000 | 16.79 ms | 11.24 ms | **7.85 ms** | 2.1× |
-| 5,000 | 88.22 ms | 67.78 ms | **28.32 ms** | 3.1× |
-| 10,000 | 179.54 ms | 161.45 ms | **79.36 ms** | 2.3× |
+Follow one day in the fictional Orbit workspace. Select any recording to open it with playback controls, or [try the walkthrough on backlogbear.com](https://backlogbear.com/#demos).
 
-Speedup compares the previous Node.js server with Rust using compact replies. The two full columns show the same edit with a full workspace response. [Explore the chart](https://backlogbear.com/#performance).
+### One board, two ways to plan
 
-**How we measured** &nbsp; One client sent a title edit over local HTTP to a synthetic workspace in an unencrypted SQLite file. Each value is the median of 11 requests after 3 warmups, from sending `POST /api/action` through receiving the response body. JSON parsing and UI rendering are excluded. Full workspace reads varied across runs. These results don't predict AI latency or performance under concurrent load.
+**9:15 AM** · Maya moves the new homepage design into review. The card keeps its assignee, labels, comments and attachments.
 
-On the same Apple Silicon Mac, Node.js 24.4.1 ran natively and Rust 1.92.0 ran an x86-64 release build under Rosetta. To measure your own hardware, [install the build tools](#develop-locally), run `npm ci`, then `npm run benchmark`. The [benchmark script](scripts/benchmark.mjs) uses temporary databases. [See the recorded results](docs/benchmark.json), including reads, parsing time and exact byte counts.
+<p align="center">
+  <a href="https://backlogbear.com/demo-board.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="site/demos/board.jpg">
+      <img src="docs/demos/board.webp" width="580" alt="Maya moves ORB-137 from In progress to In review. Open the board recording to pause or replay it.">
+    </picture>
+  </a>
+</p>
+
+Choose **Sprint** for the active sprint or **Kanban** to include unscheduled backlog work. Switching keeps your filters and layout. Issues keep their rank, status and sprint assignment. Owners set the team default under **⋯ → Project settings → Workflow**.
+
+Choose **Columns**, **List** or **Calendar** in either mode. Drag a list row to reorder it, or drop it on a status to move it through the workflow. On a phone, drag the grip. With a keyboard, focus the grip and press <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>↓</kbd>. Everyone using manual order sees the change.
+
+[View the full sprint board](docs/board.webp) · [See list view](docs/screenshots/list.webp)
+
+### Write an issue people can act on
+
+**10:40 AM** · Alex gets signed out in a second tab. The bug report template captures the steps to reproduce the problem, the expected behavior and the actual result.
+
+<p align="center">
+  <a href="https://backlogbear.com/demo-compose.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="site/demos/compose.jpg">
+      <img src="docs/demos/compose.webp" width="580" alt="Alex uses the bug report template to enter steps, expected behavior, and the sign-in failure in a second tab.">
+    </picture>
+  </a>
+</p>
+
+The [issue editor](docs/screenshots/compose.webp) puts the description beside the planning fields. Start with a bug, story, feature or task template. Use headings, lists, checkboxes, quotes, links, inline code, code blocks and tables. Select **Create another** to keep entering issues.
+
+### Check team capacity
+
+**2:30 PM** · What if Alex is out tomorrow? With 48 points remaining and five people available at eight points each, Orbit is eight points over capacity. At ten points each, the team has two points to spare.
+
+<p align="center">
+  <a href="https://backlogbear.com/demo-insights.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="site/demos/insights.jpg">
+      <img src="docs/demos/insights.webp" width="580" alt="The team marks Alex away and changes capacity from 8 to 10 points per person. The sprint goes from 8 points over capacity to 2 points spare.">
+    </picture>
+  </a>
+</p>
+
+Use **Insights → What if?** to test a teammate’s absence or change the capacity per person. Your assignments stay as they are. [Try the capacity slider](https://backlogbear.com/#demos) in the **Team capacity** example.
+
+## Ask Backlog Bear
+
+Choose **Balance the workload** to find owners for unassigned issues. Check the proposed assignments, apply them together or dismiss the proposal.
+
+<p align="center">
+  <a href="https://backlogbear.com/demo-agent.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="site/demos/agent.jpg">
+      <img src="docs/demos/agent.webp" width="580" alt="Backlog Bear proposes assigning two issues to Lily and Maya. The reviewer checks both changes before applying them.">
+    </picture>
+  </a>
+</p>
+
+[Try the approval flow with sample issues](https://backlogbear.com/#ai) · [View the full AI workspace](docs/screenshots/agent.webp)
+
+| Try asking | What happens |
+| --- | --- |
+| “Give me a sprint brief” | See completed work, remaining points, blocked issues and the next priority. |
+| “Trace our biggest blockers” | Find upstream work that holds up other issues. |
+| “Balance the workload” | Review proposed assignments based on remaining story points. |
+| “Triage the backlog” | Get suggested owners and labels from similar issues in this project, with example issue IDs. |
+| “Draft three tasks to test the new sign-in flow” | A configured language model can propose new issues for review. |
+
+The first four requests run inside Backlog Bear. For open-ended requests, Backlog Bear sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
+
+The quick start uses a small CPU model. Check its answers and test larger models against your own workload. To connect an existing OpenAI-compatible endpoint, use the standard Compose file and [model configuration guide](docs/self-hosting.md#model-configuration-and-data-flow).
 
 ## Models and keys
 
@@ -150,23 +222,24 @@ node examples/standup.mjs
 
 **Building an integration?** Fetch `GET /api/v1/openapi.json` on your instance, [call the HTTP tools](docs/developers.md#http-api) or [add a tool](docs/developers.md#add-a-tool). One catalog supplies the HTTP input schemas, OpenAPI and MCP.
 
-## Inside Backlog Bear
+## Performance
 
-### One board, two ways to plan
+In a local workspace with **10,000 issues**, the median title edit took **79.36 ms** with compact Rust replies, down from **179.54 ms** on the previous Node.js server. Returning only the changed issue and activity updates cut the response from **5.8 MB to 3 KB** after decompression. Clients can still request the full workspace.
 
-Open **Board** and pick **Sprint** for the active sprint or **Kanban** to include unscheduled backlog work. The switch keeps your filters and layout in place. Issues keep their rank, status and sprint assignment. Owners set the team default under **⋯ → Project settings → Workflow**.
+| Issues | Node.js full | Rust full | Rust compact | Compact speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 4.68 ms | 4.34 ms | **3.27 ms** | 1.4× |
+| 1,000 | 16.79 ms | 11.24 ms | **7.85 ms** | 2.1× |
+| 5,000 | 88.22 ms | 67.78 ms | **28.32 ms** | 3.1× |
+| 10,000 | 179.54 ms | 161.45 ms | **79.36 ms** | 2.3× |
 
-[![Active sprint board with the project menu beside the title and a four-column workflow](docs/board.webp)](docs/board.webp)
+Speedup compares the previous Node.js server with Rust using compact replies. The two full columns show the same edit with a full workspace response. [Explore the chart](https://backlogbear.com/#performance).
 
-Choose **Columns**, **List** or **Calendar** in either mode. Drag a List row to reorder it, or drop it on a status to move it through the workflow. On a phone, drag the grip. With a keyboard, focus the grip and press <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>↓</kbd>. Everyone using manual order sees the change.
+**How we measured** &nbsp; One client sent a title edit over local HTTP to a synthetic workspace in an unencrypted SQLite file. Each value is the median of 11 requests after 3 warmups, from sending `POST /api/action` through receiving the response body. JSON parsing and UI rendering are excluded. Full workspace reads varied across runs. These results don't predict AI latency or performance under concurrent load.
 
-[![List view with draggable issues and a drop target for each status](docs/screenshots/list.webp)](docs/screenshots/list.webp)
+On the same Apple Silicon Mac, Node.js 24.4.1 ran natively and Rust 1.92.0 ran an x86-64 release build under Rosetta. To measure your own hardware, [install the build tools](#develop-locally), run `npm ci`, then `npm run benchmark`. The [benchmark script](scripts/benchmark.mjs) uses temporary databases. [See the recorded results](docs/benchmark.json), including reads, parsing time and exact byte counts.
 
-### Write an issue people can act on
-
-Go from a rough note to a reproducible bug report. The editor puts the description and planning fields side by side. Pick a template for a bug, story, feature or task, then use headings, lists, checkboxes, quotes, links, inline code, code blocks and tables. **Create another** keeps you in the flow during backlog entry.
-
-[![The Backlog Bear issue editor with formatted reproduction steps, expected behavior and scheduling details](docs/screenshots/compose.webp)](docs/screenshots/compose.webp)
+## Workspace features
 
 | Workflow | What you can do |
 | --- | --- |
@@ -186,6 +259,9 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 
 **Settings** covers the whole workspace. Use **⋯** beside a project in the sidebar or page header for **Project settings**, **Edit project** and **Project access**. You can edit a different project's name or access while keeping your current board open.
 
+<details>
+<summary><strong>Project settings, workflows, search, releases, reports and planning views</strong></summary>
+
 | Manage a project | Test a capacity change |
 | :---: | :---: |
 | [![Nova Mobile’s project menu opened from a different board](docs/screenshots/project-menu.webp)](docs/screenshots/project-menu.webp) | [![Insights showing work affected by an unavailable teammate](docs/screenshots/insights.webp)](docs/screenshots/insights.webp) |
@@ -195,6 +271,8 @@ Go from a rough note to a reproducible bug report. The editor puts the descripti
 | [![Release scope with an epic, issue and subtask](docs/screenshots/releases.webp)](docs/screenshots/releases.webp) | [![Sprint report with burndown and scope totals](docs/screenshots/reports.webp)](docs/screenshots/reports.webp) |
 | **Map deadlines** | **Plan on a calendar** |
 | [![Timeline with each issue plotted against its deadline](docs/screenshots/timeline.webp)](docs/screenshots/timeline.webp) | [![Calendar view of issues by due date](docs/screenshots/calendar.webp)](docs/screenshots/calendar.webp) |
+
+</details>
 
 <details>
 <summary><strong>See the backlog, issue details and mobile views</strong></summary>
@@ -224,20 +302,6 @@ Start with the [feature comparison and migration guide](docs/jira.md). It covers
 [![Preview of Jira issue keys, parent relationships, assignee and status mappings before import](docs/screenshots/import.webp)](docs/screenshots/import.webp)
 
 Imports accept up to 500 rows per batch. **Permissions, comments, attachments, sprint history and change history stay in Jira.** Check every issue can be shared with the destination project before importing real work. Keep your original export and test your queries against the [supported JQL subset](docs/jira.md#search-and-bulk-operations).
-
-## Ask Backlog Bear
-
-| Try asking | What happens |
-| --- | --- |
-| “Give me a sprint brief” | See completed work, remaining points, blocked issues and the next priority. |
-| “Trace our biggest blockers” | Find upstream work that holds up other issues. |
-| “Balance the workload” | Review proposed assignments based on remaining story points. |
-| “Triage the backlog” | Get suggested owners and labels from similar issues in this project, with example issue IDs. |
-| “Draft three tasks to test the new sign-in flow” | A configured language model can propose new issues for review. |
-
-The first four requests run inside Backlog Bear. For open-ended requests, Backlog Bear sends the configured model your prompt, recent chat and a limited selection of project data you can access. Automatic context excludes comment bodies and attachments. The server validates proposed edits and checks the workspace revision before applying them. **You can inspect or dismiss every proposal.**
-
-The quick start uses a small CPU model. Check its answers and test larger models against your own workload. To connect an existing OpenAI-compatible endpoint, use the standard Compose file and [model configuration guide](docs/self-hosting.md#model-configuration-and-data-flow).
 
 ## Deployment options
 

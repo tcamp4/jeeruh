@@ -46,6 +46,8 @@ npm run site:build
 
 Each capture starts the Rust app in a temporary demo workspace. The videos zoom in on the relevant controls and add a pointer to the recorded interactions. Check the output for readable text, accurate actions and fictional data before publishing.
 
+To refresh the README after a website build, run `node site/readme.mjs` from the repository root with Playwright, Chromium and FFmpeg's `libwebp_anim` encoder installed. It captures the header and Sprint 24 walkthrough at desktop and phone widths, then converts the four existing recordings to looping WebP files. Check `docs/masthead*.png` and `docs/demos/` before committing. Keep the still images in the README’s `<picture>` elements for readers who prefer reduced motion.
+
 The [Fly configuration](site/fly.toml) and [Caddyfile](site/Caddyfile) serve only this static site. For your own deployment, replace the application name, canonical domain, social metadata, redirect and sitemap URLs. After building, deploy from the root with `fly deploy site --remote-only --ha=false` to your own app. The tracker has its own Dockerfile and deployment guides.
 
 ## Before opening a pull request

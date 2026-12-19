@@ -6,6 +6,8 @@ The original demo art was generated with the built-in image generation tool and 
 
 The interactive walkthrough uses the fictional Orbit workspace, including its issue artwork and avatars. The screenshots and [recordings](../site/demos/) use the same demo data. The website serves [Geist](https://github.com/vercel/geist-font) locally under the SIL Open Font License. The website build includes its license in `geist-license.txt`.
 
+The [README header](masthead.png) and [animated demos](demos/) come from the built website and those recordings. See the [capture instructions](../CONTRIBUTING.md#public-website) to regenerate them.
+
 ## Demo avatars
 
 [public/art/team.webp](../public/art/team.webp)
