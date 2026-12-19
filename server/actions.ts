@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { randomUUID } from 'node:crypto'
 import { plainText, richDoc } from './rich.ts'
 import {
   active,
@@ -294,7 +293,7 @@ export function apply(workspace: Workspace, action: Action, me: User, members: M
           throw new Problem('Move issues out before deleting a planned sprint.')
         p.sprints = p.sprints.filter((s) => s.id !== future.id)
       } else if (future) Object.assign(future, action.details)
-      else p.sprints.push({ ...action.details, id: randomUUID(), planned: true })
+      else p.sprints.push({ ...action.details, id: crypto.randomUUID(), planned: true })
       return
     }
     case 'import': {
@@ -381,7 +380,7 @@ export function apply(workspace: Workspace, action: Action, me: User, members: M
         current.closed = Date.now()
         const planned = project.sprints.find((s) => s.id === action.next && s.planned)
         if (action.next && !planned) throw new Problem('Planned sprint not found.')
-        const next = { id: planned?.id ?? randomUUID(), ...action.details, started: current.closed }
+        const next = { id: planned?.id ?? crypto.randomUUID(), ...action.details, started: current.closed }
         project.sprints = [next, ...project.sprints.filter((s) => s !== planned)]
         for (const issue of workspace.issues) {
           if (issue.sprint === current.id && issue.status !== 'Done') {
@@ -468,7 +467,7 @@ export function apply(workspace: Workspace, action: Action, me: User, members: M
     case 'logWork':
       issue.worklog ??= []
       issue.worklog.unshift({
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         time: Date.now(),
         author: me.id,
         minutes: action.minutes,

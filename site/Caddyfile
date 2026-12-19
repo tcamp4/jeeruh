@@ -13,6 +13,9 @@
     path / /index.html /robots.txt /sitemap.xml
   }
   rewrite @legacy /legacy{path}
+  # This host only serves static files, including the browser-only demo.
+  @api path /api /api/* /demo/api /demo/api/*
+  respond @api 404
   root * /srv
   encode zstd gzip
   header {

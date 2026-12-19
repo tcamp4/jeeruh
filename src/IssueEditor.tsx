@@ -31,7 +31,7 @@ import {
   parseDuration,
 } from '../shared/model.ts'
 import type { Issue, IssueFields } from '../shared/model.ts'
-import { Avatar, IssueKey, Labels, Modal, ProjectMark, Spark, useApp } from './ui.tsx'
+import { Avatar, IssueKey, Labels, Modal, ProjectMark, Spark, liveDemo, useApp } from './ui.tsx'
 import type { Overlay } from './ui.tsx'
 
 function values(issue: Issue): IssueFields {
@@ -356,22 +356,24 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
               <ProjectMark icon={current.icon} />
               <span className="editor-project">{current.name} /</span>
               <IssueKey issue={issue} />
-              <button
-                type="button"
-                className="icon copy-issue"
-                title="Copy issue link"
-                aria-label="Copy issue link"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(location.href)
-                    notify('Link copied')
-                  } catch {
-                    notify('Copy the issue URL from your browser.')
-                  }
-                }}
-              >
-                <Copy />
-              </button>
+              {!liveDemo && (
+                <button
+                  type="button"
+                  className="icon copy-issue"
+                  title="Copy issue link"
+                  aria-label="Copy issue link"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(location.href)
+                      notify('Link copied')
+                    } catch {
+                      notify('Copy the issue URL from your browser.')
+                    }
+                  }}
+                >
+                  <Copy />
+                </button>
+              )}
               <div className="editor-tools">
                 {!viewer && (
                   <button
@@ -403,18 +405,20 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                     <Files />
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="link issue-agent"
-                  disabled={dirty}
-                  onClick={() => {
-                    navigate(current.key, 'Board')
-                    open({ type: 'agent', prompt: 'What depends on ' + issue.id + '?' })
-                  }}
-                >
-                  <Spark size={15} />
-                  Trace impact
-                </button>
+                {!liveDemo && (
+                  <button
+                    type="button"
+                    className="link issue-agent"
+                    disabled={dirty}
+                    onClick={() => {
+                      navigate(current.key, 'Board')
+                      open({ type: 'agent', prompt: 'What depends on ' + issue.id + '?' })
+                    }}
+                  >
+                    <Spark size={15} />
+                    Trace impact
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -506,8 +510,8 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
               onChange={(description, descriptionDoc) => patch({ description, descriptionDoc })}
             />
             {issue ? (
-              <Attachment issue={issue} closed={closed || !!stale} />
-            ) : image ? (
+              <Attachment issue={issue} closed={liveDemo || closed || !!stale} />
+            ) : liveDemo ? null : image ? (
               <div className="chosen-file">
                 <ImagePlus size={16} />
                 {image.name}
@@ -603,7 +607,7 @@ function IssueForm({ panel, again }: { panel: EditorPanel; again: () => void }) 
                   </button>
                 </div>
               ))}
-              {!closed && !stale && (issue?.files?.length ?? files.length) < 10 && (
+              {!liveDemo && !closed && !stale && (issue?.files?.length ?? files.length) < 10 && (
                 <label className="upload">
                   <Paperclip size={15} />
                   Attach {issue ? 'file' : 'files'}

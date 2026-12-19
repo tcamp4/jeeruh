@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { build } from 'vite'
 import * as icons from 'lucide-react'
 
 const site = fileURLToPath(new URL('.', import.meta.url))
@@ -149,5 +150,37 @@ for (const name of ['agent', 'timeline', 'list', 'reports', 'compose', 'insights
 }
 for (const name of ['board', 'list', 'timeline', 'reports', 'agent']) {
   await cp(site + 'demos/' + name + '-phone.png', out + name + '-phone.png')
+}
+// Compile the real React workspace separately. Keep the homepage light and
+// isolate the public demo from the normal client, .env files and the Rust API.
+await build({
+  root: site + 'demo',
+  configFile: false,
+  envDir: false,
+  publicDir: false,
+  mode: 'playground',
+  base: '/demo/',
+  plugins: [
+    {
+      name: 'exclude-demo-ai',
+      generateBundle(_, bundle) {
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== 'chunk') continue
+          for (const [id, mod] of Object.entries(chunk.modules)) {
+            if (mod.renderedLength && /\/(src\/Agent\.tsx|server\/(agent|triage)\.ts)$/.test(id))
+              this.error('AI must stay out of the public demo: ' + id)
+          }
+        }
+      },
+    },
+  ],
+  build: {
+    outDir: out + 'demo',
+    emptyOutDir: true,
+    modulePreload: { polyfill: false },
+  },
+})
+for (const image of ['orbit.webp', 'team.webp']) {
+  await cp(root + 'public/art/' + image, out + 'art/' + image)
 }
 console.log('Public site built in site/dist')

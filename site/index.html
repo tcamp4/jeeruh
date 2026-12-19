@@ -28,6 +28,7 @@
     <a class="brand" href="#top"><img src="/backlogbear.svg" alt="" width="27" height="27">Backlog Bear</a>
     <nav id="nav" aria-label="Main">
       <a href="#product">Product</a>
+      <a href="#demos">Tour</a>
       <a href="#ai">Local AI</a>
       <a href="#developers">Developers</a>
       <a href="#performance">Performance</a>
@@ -40,7 +41,7 @@
     <section class="hero wide" aria-labelledby="title">
       <h1 id="title">Open-source issue tracking<span>.</span></h1>
       <p>Plan sprints and track bugs on your own servers. A&nbsp;local AI agent suggests changes for you to review.</p>
-      <div class="actions"><a class="button main" href="#start">Get started {{ArrowRight}}</a><a class="button" href="#demos">{{CirclePlay}} See it in action</a></div>
+      <div class="actions"><a class="button main" href="/demo/">Try live demo {{ArrowRight}}</a><a class="button" href="#start">{{Terminal}} Get started</a></div>
     </section>
     <section class="showcase wide" aria-label="Product tour" id="product">
       <div class="frame">
@@ -155,7 +156,7 @@
           <div class="choices"><button>Dismiss</button><button>{{Check}} Apply 2 changes</button></div>
           <div class="outcome" hidden><span role="status"></span><button>{{RotateCcw}} Reset example</button></div>
         </div>
-        <p class="example-note">Try the proposal with sample issues.</p>
+        <p class="example-note">Sample proposal. Self-host to use AI.</p>
         <button class="watch" data-movie="agent">{{CirclePlay}} Watch the AI recording</button>
       </div>
     </section>
@@ -220,7 +221,7 @@ docker compose -f compose.ai.yaml up --build -d --wait</code></pre>
   </main>
   <footer class="wide">
     <div><a class="brand" href="#top"><img src="/backlogbear.svg" width="31" height="31" alt="">Backlog Bear</a><span>Open source under the <a href="@repo/blob/main/LICENSE">MIT license</a>.</span></div>
-    <div><a href="@repo">GitHub</a><a href="@repo/blob/main/CONTRIBUTING.md">Contribute</a><a href="@repo/issues">Issues</a><a href="/third-party.txt">Credits</a><a href="/geist-license.txt">Type license</a></div>
+    <div><a href="/demo/">Live demo</a><a href="@repo">GitHub</a><a href="@repo/blob/main/CONTRIBUTING.md">Contribute</a><a href="@repo/issues">Issues</a><a href="/third-party.txt">Credits</a><a href="/geist-license.txt">Type license</a></div>
   </footer>
   <dialog aria-label="Screenshot viewer">
     <div class="dialogbar"><span></span><button aria-label="Close preview">{{X}}</button></div>

@@ -4,7 +4,8 @@ import QRCode from 'qrcode'
 import { ArrowRight, RefreshCw } from 'lucide-react'
 import { Board } from './Board.tsx'
 import { Workspace } from './Shell.tsx'
-import { Brand, Context, request, RequestError } from './ui.tsx'
+import { Brand, Context, liveDemo, request, RequestError } from './ui.tsx'
+import { DemoBar } from './DemoBar.tsx'
 import type { Action, Snapshot } from '../shared/model.ts'
 import type { Overlay, Page } from './ui.tsx'
 import { Views } from './Views.tsx'
@@ -264,9 +265,11 @@ function App() {
   }, [])
   useEffect(() => {
     void refresh(true)
-    const timer = window.setInterval(() => {
-      if (!document.hidden && !pending.current) void refresh()
-    }, 12000)
+    const timer = liveDemo
+      ? undefined
+      : window.setInterval(() => {
+          if (!document.hidden && !pending.current) void refresh()
+        }, 12000)
     const hashChange = () => {
       setRoute(getRoute())
       setOverlay(null)
@@ -344,11 +347,12 @@ function App() {
     document.querySelector('.page')?.scrollTo(0, 0)
   }
   useEffect(() => {
-    document.title = (project ? page + ' · ' + project.name + ' · ' : '') + 'Backlog Bear'
+    document.title =
+      (project ? page + ' · ' + project.name + ' · ' : '') + 'Backlog Bear' + (liveDemo ? ' demo' : '')
     function keydown(event: KeyboardEvent) {
       if (!data || shown || event.defaultPrevented) return
       const key = event.key.toLowerCase()
-      if ((event.metaKey || event.ctrlKey) && (key === 'k' || key === 'j')) {
+      if ((event.metaKey || event.ctrlKey) && (key === 'k' || (!liveDemo && key === 'j'))) {
         event.preventDefault()
         open({ type: key === 'k' ? 'search' : 'agent' })
       } else if (
@@ -493,6 +497,7 @@ function App() {
     <Context.Provider
       value={{ data, project, page, kanban, switchBoard, open, navigate, act, mutate, notify, busy, toast }}
     >
+      {liveDemo && <DemoBar />}
       <Workspace>
         {failure && <div className="offline">{failure} Reconnecting…</div>}
         {page === 'Board' ? (

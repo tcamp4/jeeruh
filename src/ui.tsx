@@ -50,6 +50,7 @@ export type Overlay =
         | 'developer'
         | 'search'
         | 'security'
+        | 'resetDemo'
     }
   | { type: 'editProject' | 'access'; project: string }
   | { type: 'plan'; planId?: string }
@@ -84,6 +85,8 @@ export interface Shell {
 }
 
 export const Context = createContext<Shell | null>(null)
+// Selected by site/build.mjs at compile time, never by URL or account settings.
+export const liveDemo = import.meta.env.MODE === 'playground'
 export function useApp() {
   const context = useContext(Context)
   if (!context) throw new Error('Missing workspace')
@@ -98,6 +101,10 @@ export class RequestError extends Error {
   }
 }
 export async function request<T>(path: string, body?: unknown, active = false): Promise<T> {
+  if (liveDemo) {
+    const { demoRequest } = await import('./demo.ts')
+    return demoRequest<T>(path, body)
+  }
   const response = await fetch(
     '/api/' + path,
     body === undefined
@@ -123,6 +130,7 @@ export async function request<T>(path: string, body?: unknown, active = false): 
 }
 
 export function useStored<T>(key: string, initial: T, persist = true) {
+  persist = persist && !liveDemo
   const [value, set] = useState<T>(() => {
     try {
       if (!persist) return initial

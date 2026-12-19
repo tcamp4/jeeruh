@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react'
 import { active, daysBetween, isoDay, shortDate } from '../shared/model.ts'
-import { Avatar, Brand, ProjectMark, Spark, request, useApp, useDismiss, useStored } from './ui.tsx'
+import { Avatar, Brand, ProjectMark, Spark, liveDemo, request, useApp, useDismiss, useStored } from './ui.tsx'
 import type { Page } from './ui.tsx'
 
 const sections = [
@@ -84,10 +84,12 @@ export function Sidebar({
           <ListFilter />
           Issues
         </button>
-        <button className="nav-item ai-nav" onClick={() => open({ type: 'agent' })}>
-          <Spark size={19} />
-          Backlog Bear AI
-        </button>
+        {!liveDemo && (
+          <button className="nav-item ai-nav" onClick={() => open({ type: 'agent' })}>
+            <Spark size={19} />
+            Backlog Bear AI
+          </button>
+        )}
         <div className="divider" />
         <div className="section-title">
           Projects
@@ -149,7 +151,7 @@ export function Sidebar({
       <div className="side-footer">
         <button className="nav-item" onClick={() => open({ type: 'team' })}>
           <UserRoundPlus />
-          {data.me.admin && !data.security.sso ? 'Invite members' : 'Members'}
+          {!liveDemo && data.me.admin && !data.security.sso ? 'Invite members' : 'Members'}
         </button>
         <button className="nav-item" onClick={() => open({ type: 'settings' })}>
           <Settings />
@@ -289,15 +291,17 @@ export function Header({
         )}
       </div>
       <div className="top-actions">
-        <button
-          className="button ask"
-          onClick={() => open({ type: 'agent' })}
-          aria-label="Ask Backlog Bear"
-          title="Ask Backlog Bear (⌘J)"
-        >
-          <Spark />
-          <span>Ask Backlog Bear</span>
-        </button>
+        {!liveDemo && (
+          <button
+            className="button ask"
+            onClick={() => open({ type: 'agent' })}
+            aria-label="Ask Backlog Bear"
+            title="Ask Backlog Bear (⌘J)"
+          >
+            <Spark />
+            <span>Ask Backlog Bear</span>
+          </button>
+        )}
         <button
           className="button primary"
           onClick={() => open({ type: 'create', backlog: page === 'Backlog' || page === 'Issues' || kanban })}
@@ -426,14 +430,16 @@ export function Banner() {
       </div>
       <div className="sprint-buttons">
         {page === 'Board' && <BoardMode />}
-        <button
-          className="button brief"
-          aria-label="Sprint brief"
-          onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}
-        >
-          <Spark size={16} />
-          <span>Sprint brief</span>
-        </button>
+        {!liveDemo && (
+          <button
+            className="button brief"
+            aria-label="Sprint brief"
+            onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}
+          >
+            <Spark size={16} />
+            <span>Sprint brief</span>
+          </button>
+        )}
         <button
           className="button more"
           disabled={!data.me.admin}

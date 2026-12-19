@@ -1,0 +1,83 @@
+:root {
+  --demo-height: 42px;
+}
+#root .app {
+  height: calc(100vh - var(--demo-height));
+  height: calc(100dvh - var(--demo-height));
+}
+.demo-bar {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  background: #151515;
+  color: #b6b6b6;
+  padding: 0 22px;
+  height: var(--demo-height);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.demo-bar :is(a, button, strong) {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  gap: 7px;
+  color: #eee;
+  font-weight: 530;
+  text-decoration: none;
+}
+.demo-bar strong {
+  color: #fff;
+  font-weight: 650;
+}
+.demo-bar strong::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffa16b;
+}
+.demo-bar a:first-child {
+  color: #ccc;
+}
+.demo-bar a:first-child::after {
+  content: '';
+  margin-left: 8px;
+  height: 15px;
+  border-right: 1px solid #ffffff35;
+}
+.demo-bar button {
+  margin-left: auto;
+  padding: 0 5px;
+}
+.demo-bar a:last-child {
+  color: #ffb485;
+  gap: 3px;
+}
+.demo-bar :is(a, button):hover {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.demo-bar :focus-visible {
+  outline: 2px solid #ffb485;
+  outline-offset: -2px;
+}
+@media (max-width: 700px) {
+  .demo-bar {
+    padding: 0 12px;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .demo-bar > span,
+  .demo-bar a:first-child span {
+    display: none;
+  }
+  .demo-bar a:first-child {
+    min-width: 32px;
+    justify-content: space-between;
+  }
+  .demo-bar a:first-child::after {
+    margin: 0;
+  }
+}

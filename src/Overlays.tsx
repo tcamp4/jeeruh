@@ -1,9 +1,10 @@
 import { SecurityLink, SecurityPanel, AccessPanel, download } from './Security.tsx'
+import { ResetDemo } from './DemoBar.tsx'
 import { lazy, Suspense, useState } from 'react'
 import { Check, ChevronRight, Copy, Download, Plus, Search, UserRoundPlus, Users, X } from 'lucide-react'
 import { active, icons, isoDay, shortDate } from '../shared/model.ts'
 import type { Project, ProjectIcon } from '../shared/model.ts'
-import { Avatar, IssueKey, Modal, ModalTitle, ProjectMark, Spark, request, useApp } from './ui.tsx'
+import { Avatar, IssueKey, Modal, ModalTitle, ProjectMark, Spark, liveDemo, request, useApp } from './ui.tsx'
 import type { Overlay } from './ui.tsx'
 import { DeveloperAccess, DeveloperLink } from './DeveloperAccess.tsx'
 import { Agent } from './Agent.tsx'
@@ -249,6 +250,12 @@ function Team() {
     <Modal label="Members">
       <ModalTitle>Members</ModalTitle>
       <div className="pad stack">
+        {liveDemo && (
+          <p className="hint">
+            These are sample teammates. You can assign them issues and try different workloads. Invitations
+            are available when you self-host.
+          </p>
+        )}
         {data.members.map((p) => (
           <div key={p.id}>
             <div className="member">
@@ -256,7 +263,7 @@ function Team() {
               {p.name}
               {data.me.id === p.id && ' (you)'}
               <small>{p.admin ? 'Owner' : 'Member'}</small>
-              {data.me.admin && !p.admin && (
+              {!liveDemo && data.me.admin && !p.admin && (
                 <button
                   className="icon"
                   aria-label={'Remove ' + p.name}
@@ -291,7 +298,7 @@ function Team() {
             )}
           </div>
         ))}
-        {data.me.admin && !data.security.sso && (
+        {!liveDemo && data.me.admin && !data.security.sso && (
           <>
             <div className="divider" />
             <p className="hint">
@@ -370,11 +377,18 @@ function Settings() {
     <Modal label="Workspace settings">
       <ModalTitle>Workspace settings</ModalTitle>
       <div className="pad stack settings">
-        {data.demo && (
+        {liveDemo ? (
           <p className="notice">
-            Local demo · Data is stored in a separate demo database. Start the production server to set up a
-            private workspace.
+            This demo runs in your tab with sample data. Reset the demo to discard your edits. Self-host to
+            invite teammates, attach files and use Backlog Bear AI.
           </p>
+        ) : (
+          data.demo && (
+            <p className="notice">
+              Local demo · Data is stored in a separate demo database. Start the production server to set up a
+              private workspace.
+            </p>
+          )
         )}
         <form
           className="workspace-name"
@@ -408,25 +422,30 @@ function Settings() {
             </span>
             <ChevronRight />
           </button>
-          <SecurityLink />
-          {data.security.integrations && <DeveloperLink />}
+          {!liveDemo && <SecurityLink />}
+          {!liveDemo && data.security.integrations && <DeveloperLink />}
         </section>
-        <h3>
-          <Spark />
-          Backlog Bear AI
-        </h3>
-        {data.model ? (
-          <p className="hint">
-            Configured for {data.model}. Asking Backlog Bear sends the current project context and recent chat
-            to the configured model.
-          </p>
-        ) : (
-          <p className="hint">
-            Backlog Bear learns from similar issues to suggest backlog owners and labels. Local rules handle
-            sprint summaries, dependency tracing and edits. For open-ended requests, set{' '}
-            <code>BACKLOGBEAR_AI_URL</code> and <code>BACKLOGBEAR_AI_MODEL</code> in the server environment
-            and restart. Use a private OpenAI-compatible endpoint to keep prompts on your infrastructure.
-          </p>
+        {!liveDemo && (
+          <>
+            <h3>
+              <Spark />
+              Backlog Bear AI
+            </h3>
+            {data.model ? (
+              <p className="hint">
+                Configured for {data.model}. Asking Backlog Bear sends the current project context and recent
+                chat to the configured model.
+              </p>
+            ) : (
+              <p className="hint">
+                Backlog Bear learns from similar issues to suggest backlog owners and labels. Local rules
+                handle sprint summaries, dependency tracing and edits. For open-ended requests, set{' '}
+                <code>BACKLOGBEAR_AI_URL</code> and <code>BACKLOGBEAR_AI_MODEL</code> in the server
+                environment and restart. Use a private OpenAI-compatible endpoint to keep prompts on your
+                infrastructure.
+              </p>
+            )}
+          </>
         )}
         <div className="divider" />
         {data.me.admin && (
@@ -534,6 +553,8 @@ function SearchPanel() {
 export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
   const { project, data } = useApp()
   switch (panel.type) {
+    case 'resetDemo':
+      return liveDemo ? <ResetDemo /> : null
     case 'access':
     case 'editProject': {
       const target = data.projects.find((p) => p.key === panel.project)
@@ -541,7 +562,7 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
       return panel.type === 'access' ? <AccessPanel project={target} /> : <ProjectForm project={target} />
     }
     case 'security':
-      return <SecurityPanel />
+      return liveDemo ? null : <SecurityPanel />
     case 'issue':
     case 'create':
       return (
@@ -556,13 +577,13 @@ export function Overlays({ panel }: { panel: NonNullable<Overlay> }) {
         </Suspense>
       )
     case 'agent':
-      return <Agent prompt={panel.prompt} />
+      return liveDemo ? null : <Agent prompt={panel.prompt} />
     case 'search':
       return <SearchPanel />
     case 'team':
       return <Team />
     case 'developer':
-      return <DeveloperAccess />
+      return liveDemo ? null : <DeveloperAccess />
     case 'settings':
       return <Settings />
     case 'project':

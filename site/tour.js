@@ -216,15 +216,14 @@ reduced.addEventListener('change', () => {
 const agent = one('.agent-panel')
 const choices = agent.querySelector('.choices')
 const outcome = agent.querySelector('.outcome')
+const exampleNote = one('.example-note').textContent
 function answer(result) {
   agent.dataset.result = result
   outcome.hidden = !result
   choices.hidden = !!result
   outcome.querySelector('span').textContent =
     result === 'applied' ? '2 changes applied' : result ? 'Proposal dismissed' : ''
-  one('.example-note').textContent = result
-    ? 'Only this example changed.'
-    : 'Try the proposal with sample issues.'
+  one('.example-note').textContent = result ? 'Only this example changed.' : exampleNote
   ;(result ? outcome : choices).querySelector('button').focus({ preventScroll: true })
 }
 choices.children[0].addEventListener('click', () => answer('dismissed'))

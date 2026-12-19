@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { CheckCheck, GitFork, Plus, RotateCcw } from 'lucide-react'
 import { active, blockers, daysBetween, isoDay, points, ripple, shortDate } from '../shared/model.ts'
 import type { Issue } from '../shared/model.ts'
-import { Avatar, Spark, StatusMark, request, useApp } from './ui.tsx'
+import { Avatar, Spark, StatusMark, liveDemo, request, useApp } from './ui.tsx'
 import { IssueList } from './Board.tsx'
 import { ProjectSetup } from './ProjectSetup.tsx'
 import { Issues } from './Issues.tsx'
@@ -32,10 +32,15 @@ function Backlog({ issues }: { issues: Issue[] }) {
         >
           Create epic
         </button>
-        <button className="button ask" onClick={() => open({ type: 'agent', prompt: 'Triage the backlog' })}>
-          <Spark />
-          Triage backlog
-        </button>
+        {!liveDemo && (
+          <button
+            className="button ask"
+            onClick={() => open({ type: 'agent', prompt: 'Triage the backlog' })}
+          >
+            <Spark />
+            Triage backlog
+          </button>
+        )}
         <input
           className="mini-search"
           type="search"
@@ -184,13 +189,15 @@ function Insights({ issues }: { issues: Issue[] }) {
     <div className="page secondary">
       <div className="section-head">
         <h2>{active(project).name} insights</h2>
-        <button
-          className="button ask"
-          onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}
-        >
-          <Spark />
-          Sprint brief
-        </button>
+        {!liveDemo && (
+          <button
+            className="button ask"
+            onClick={() => open({ type: 'agent', prompt: 'Give me a sprint brief' })}
+          >
+            <Spark />
+            Sprint brief
+          </button>
+        )}
       </div>
       <div className="metrics">
         {[
@@ -283,13 +290,15 @@ function Insights({ issues }: { issues: Issue[] }) {
       </section>
       <div className="section-head">
         <h2>Blocked issues</h2>
-        <button
-          className="button"
-          onClick={() => open({ type: 'agent', prompt: 'Trace our biggest blockers' })}
-        >
-          <GitFork size={16} />
-          Trace impact
-        </button>
+        {!liveDemo && (
+          <button
+            className="button"
+            onClick={() => open({ type: 'agent', prompt: 'Trace our biggest blockers' })}
+          >
+            <GitFork size={16} />
+            Trace impact
+          </button>
+        )}
       </div>
       <IssueList issues={blocked} empty="Nothing is blocked." />
     </div>

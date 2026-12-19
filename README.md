@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start"><strong>Get started</strong></a> &nbsp;·&nbsp;
-  <a href="https://backlogbear.com/#demos">See it in action</a> &nbsp;·&nbsp;
+  <a href="https://backlogbear.com/demo/"><strong>Try live demo</strong></a> &nbsp;·&nbsp;
+  <a href="#quick-start">Get started</a> &nbsp;·&nbsp;
   <a href="#models-and-keys">Local AI</a> &nbsp;·&nbsp;
   <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
   <a href="docs/developers.md#http-api">HTTP API</a> &nbsp;·&nbsp;
@@ -33,6 +33,8 @@
 </p>
 
 ## Quick start
+
+Want to try the board first? [Open the live demo](https://backlogbear.com/demo/) with three sample projects. Edits stay in this browser tab. Use **Reset** to start over. AI, uploads and invitations are available when you self-host.
 
 Already running an earlier release? See the [rename guide](docs/self-hosting.md#upgrading-to-backlog-bear) and [Rust upgrade steps](docs/self-hosting.md#upgrading-to-the-rust-server) to keep your workspace.
 

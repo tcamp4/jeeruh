@@ -36,6 +36,8 @@ npx vite preview site --host 127.0.0.1 --port 4173 --strictPort
 
 Open [the local website](http://127.0.0.1:4173) and check the tour, full-size previews, navigation and quick-start clipboard on both desktop and phone layouts. Keep `site/dist/` limited to generated public files. The social preview in `site/preview.png` is a 1200 × 630 screenshot of the page header.
 
+The [live demo](http://127.0.0.1:4173/demo/) builds the React workspace in Vite's `playground` mode. [Its browser client](src/demo.ts) uses the fictional seed and TypeScript action rules, saving edits in tab-scoped session storage. Open a second tab to check isolation, then try Reset in the first tab. The demo has no API, agent, credentials or uploads. Keep it separate from the development server's `BACKLOGBEAR_DEMO` setting. Run `node --experimental-strip-types --test tests/demo.test.ts` to check demo behavior.
+
 The build uses the checked-in files in `site/demos/`. To refresh them, run `npm run build`, install Playwright locally with `npm install --no-save --package-lock=false playwright` and run `npx playwright install chromium`. Video capture also needs FFmpeg with libx264 and libvpx-vp9.
 
 ```sh
