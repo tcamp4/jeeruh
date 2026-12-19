@@ -7,10 +7,17 @@ container=$(docker run --rm -d -p 127.0.0.1::8080 "$image")
 trap 'docker stop "$container" >/dev/null' EXIT
 origin="http://$(docker port "$container" 8080/tcp)"
 
+# Docker can accept and reset connections before Caddy starts listening.
+if ! curl --fail --silent --show-error --noproxy '*' --max-time 3 \
+  --retry 5 --retry-delay 1 --retry-all-errors -o /dev/null "$origin/healthz"; then
+  docker logs "$container" >&2
+  exit 1
+fi
+
 check_response() {
   expected=$1 hostname=$2 request_path=$3
   shift 3
-  actual=$(curl --silent --show-error --max-time 5 --retry 3 --retry-connrefused \
+  actual=$(curl --silent --show-error --max-time 5 \
     --noproxy '*' -o /dev/null -w '%{http_code} %{redirect_url}' \
     -H "Host: $hostname" "$@" "$origin$request_path")
   actual=${actual% }
