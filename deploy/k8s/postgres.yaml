@@ -77,7 +77,7 @@ spec:
         - name: provision
           image: backlogbear:0.5.1
           imagePullPolicy: Never
-          command: [node, --experimental-strip-types, server/provision.ts]
+          command: [backlogbear, provision]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,0 +1,113 @@
+{
+  "workload": "Single issue title edit over loopback HTTP in a synthetic workspace",
+  "storage": "File-backed SQLite without application-level encryption",
+  "host": "Apple Silicon, macOS",
+  "node": "24.4.1 arm64",
+  "rust": "1.92.0 x86_64-apple-darwin release via Rosetta",
+  "clients": 1,
+  "warmups": 3,
+  "samples": 11,
+  "statistic": "median",
+  "readMs": "GET /api/state through receipt of the body",
+  "editMs": "POST /api/action through receipt of the body",
+  "parseMs": "Decode the edit response and parse JSON on the client",
+  "responseBytes": "Edit response body after decompression",
+  "results": [
+    {
+      "size": 100,
+      "server": "Node",
+      "readMs": 2.2,
+      "editMs": 4.68,
+      "parseMs": 0.32,
+      "responseBytes": 60686
+    },
+    {
+      "size": 100,
+      "server": "Rust",
+      "readMs": 2.97,
+      "editMs": 4.34,
+      "parseMs": 0.39,
+      "responseBytes": 60686
+    },
+    {
+      "size": 100,
+      "server": "Rust compact",
+      "readMs": 2.32,
+      "editMs": 3.27,
+      "parseMs": 0.03,
+      "responseBytes": 3004
+    },
+    {
+      "size": 1000,
+      "server": "Node",
+      "readMs": 9.38,
+      "editMs": 16.79,
+      "parseMs": 2.74,
+      "responseBytes": 583821
+    },
+    {
+      "size": 1000,
+      "server": "Rust",
+      "readMs": 7.39,
+      "editMs": 11.24,
+      "parseMs": 2.67,
+      "responseBytes": 583821
+    },
+    {
+      "size": 1000,
+      "server": "Rust compact",
+      "readMs": 8.2,
+      "editMs": 7.85,
+      "parseMs": 0.04,
+      "responseBytes": 3004
+    },
+    {
+      "size": 5000,
+      "server": "Node",
+      "readMs": 40.35,
+      "editMs": 88.22,
+      "parseMs": 13.11,
+      "responseBytes": 2915821
+    },
+    {
+      "size": 5000,
+      "server": "Rust",
+      "readMs": 34.86,
+      "editMs": 67.78,
+      "parseMs": 13.45,
+      "responseBytes": 2915821
+    },
+    {
+      "size": 5000,
+      "server": "Rust compact",
+      "readMs": 33.02,
+      "editMs": 28.32,
+      "parseMs": 0.04,
+      "responseBytes": 3004
+    },
+    {
+      "size": 10000,
+      "server": "Node",
+      "readMs": 82.87,
+      "editMs": 179.54,
+      "parseMs": 26.8,
+      "responseBytes": 5831056
+    },
+    {
+      "size": 10000,
+      "server": "Rust",
+      "readMs": 91.16,
+      "editMs": 161.45,
+      "parseMs": 32.62,
+      "responseBytes": 5831056
+    },
+    {
+      "size": 10000,
+      "server": "Rust compact",
+      "readMs": 74,
+      "editMs": 79.36,
+      "parseMs": 0.04,
+      "responseBytes": 3004
+    }
+  ]
+}

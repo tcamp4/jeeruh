@@ -4,7 +4,7 @@ Backlog Bear supports either local accounts or OpenID Connect (OIDC). In OIDC mo
 
 ## Use an internal identity provider
 
-Backlog Bear uses [openid-client](https://github.com/panva/openid-client) for the authorization code flow. Register a confidential client with a client secret, PKCE S256, signed ID tokens and an exact HTTPS callback. For the example hostname the callback is `https://backlogbear.hospital.test/api/sso/callback`. Disable implicit and password grants. Use the standard openid, profile and email scopes.
+The [Rust server](../backend/src/sso.rs) uses the authorization code flow. Register a confidential client with a client secret, PKCE S256, **RS256** signed ID tokens and an exact HTTPS callback. The server supports client secret POST and Basic authentication. The existing `NODE_EXTRA_CA_CERTS` setting supplies a PEM trust bundle for the internal issuer. For the example hostname the callback is `https://backlogbear.hospital.test/api/sso/callback`. Disable implicit and password grants. Use the standard openid, profile and email scopes.
 
 All discovery, signing key, authorization and token endpoints must share the issuer's HTTPS origin. The browser and Backlog Bear must resolve the issuer and trust its certificate. Isolated mode requires an explicit allowed origin. Use an internal broker where upstream endpoints differ. The ID token must include these claims.
 

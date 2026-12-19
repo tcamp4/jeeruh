@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign, createHash } from 'node:crypto'
 import { provider, identity } from '../server/oidc.ts'
@@ -130,3 +131,181 @@ test('SSO registration cannot turn a local installation into another owner accou
   await store.tx((tx) => tx.init(firstWorkspace('Local', true)))
   await assert.rejects(store.tx((tx) => tx.federate(sso, claims, true)))
 })
+
+const binary = process.env.BACKLOGBEAR_TEST_BINARY
+if (binary) {
+  test('native OIDC through discovery, TLS, PKCE, signed claims, browser binding and replay checks', async (t) => {
+    const { createServer } = await import('node:https')
+    const { execFileSync } = await import('node:child_process')
+    const { mkdtemp, readFile, writeFile, rm } = await import('node:fs/promises')
+    const { join } = await import('node:path')
+    const { tmpdir } = await import('node:os')
+    const { startNative } = await import('./native.ts')
+    const dir = await mkdtemp(join(tmpdir(), 'bb-oidc-'))
+    const pem = join(dir, 'cert.pem')
+    const key = join(dir, 'key.pem')
+    const config = join(dir, 'local.cnf')
+    let app: Awaited<ReturnType<typeof startNative>> | undefined
+    t.after(async () => {
+      await app?.stop()
+      await rm(dir, { recursive: true, force: true })
+    })
+    const ca = join(dir, 'test-ca.pem')
+    await writeFile(
+      config,
+      '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=127.0.0.1\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n[server]\nsubjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n',
+    )
+    const openssl = (...args: string[]) => execFileSync('openssl', args, { stdio: 'pipe', cwd: dir })
+    openssl(
+      'req',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-x509',
+      '-days',
+      '1',
+      '-sha256',
+      '-config',
+      config,
+      '-extensions',
+      'ca',
+      '-subj',
+      '/CN=Test authority',
+      '-keyout',
+      'ca.key',
+      '-out',
+      ca,
+    )
+    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-config', config, '-keyout', key, '-out', 'server.csr')
+    openssl(
+      'x509',
+      '-req',
+      '-in',
+      'server.csr',
+      '-CA',
+      ca,
+      '-CAkey',
+      'ca.key',
+      '-set_serial',
+      '1',
+      '-sha256',
+      '-days',
+      '1',
+      '-extfile',
+      config,
+      '-extensions',
+      'server',
+      '-out',
+      pem,
+    )
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'staff', alg: 'RS256', use: 'sig' }
+    const encode = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url')
+    let query = new URLSearchParams()
+    let issuer = ''
+    const idp = createServer({ key: await readFile(key), cert: await readFile(pem) }, async (req, res) => {
+      const json = (obj: object) => {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify(obj))
+      }
+      if (req.url === '/.well-known/openid-configuration')
+        return json({
+          issuer,
+          authorization_endpoint: issuer + '/auth',
+          token_endpoint: issuer + '/token',
+          jwks_uri: issuer + '/keys',
+          token_endpoint_auth_methods_supported: ['client_secret_post'],
+        })
+      if (req.url === '/keys') return json({ keys: [jwk] })
+      if (req.url !== '/token') {
+        res.writeHead(404)
+        res.end()
+        return
+      }
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const params = new URLSearchParams(body)
+      const challenge = createHash('sha256').update(params.get('code_verifier')!).digest('base64url')
+      assert.equal(challenge, query.get('code_challenge'))
+      assert.equal(params.get('client_secret'), sso.clientSecret)
+      assert.equal(params.get('redirect_uri'), sso.origin + '/api/sso/callback')
+      const code = params.get('code')
+      const now = Math.floor(Date.now() / 1000)
+      const payload = {
+        ...claims,
+        iss: issuer,
+        aud: code === 'wrongAudience' ? 'other' : sso.client,
+        iat: now,
+        exp: now + 120,
+        nonce: code === 'badNonce' ? 'wrong' : query.get('nonce'),
+        groups: code === 'missingGroup' ? [] : claims.groups,
+        acr: code === 'wrongAssurance' ? '1' : '2',
+        sub: code === 'other' ? 'other' : claims.sub,
+      }
+      const input = encode({ alg: 'RS256', kid: 'staff' }) + '.' + encode(payload)
+      const signature = sign('sha256', Buffer.from(input), privateKey).toString('base64url')
+      return json({
+        id_token: input + '.' + (code === 'badSignature' ? 'invalid' : signature),
+        access_token: 'example',
+        token_type: 'Bearer',
+      })
+    })
+    idp.listen(0, '127.0.0.1')
+    await once(idp, 'listening')
+    t.after(() => {
+      idp.close()
+      idp.closeAllConnections()
+    })
+    const address = idp.address()
+    assert.ok(address && typeof address === 'object')
+    issuer = 'https://127.0.0.1:' + address.port
+    app = await startNative(binary, dir, join(dir, 'sso.sqlite'), false, null, {
+      NODE_EXTRA_CA_CERTS: ca,
+      BACKLOGBEAR_AIR_GAP: 'true',
+      BACKLOGBEAR_AUTH: 'oidc',
+      BACKLOGBEAR_REQUIRE_MFA: 'true',
+      BACKLOGBEAR_IDP_ALLOWED_ORIGIN: issuer,
+      BACKLOGBEAR_OIDC_ISSUER: issuer,
+      BACKLOGBEAR_OIDC_CLIENT_ID: sso.client,
+      BACKLOGBEAR_OIDC_CLIENT_SECRET: sso.clientSecret,
+      BACKLOGBEAR_OIDC_GROUP: sso.group,
+      BACKLOGBEAR_OIDC_ACR: sso.acr,
+      BACKLOGBEAR_OWNER_SUB: sso.owner,
+      BACKLOGBEAR_ORIGIN: sso.origin,
+    })
+    const base = app.url + '/api'
+    for (const code of [
+      'other',
+      'badState',
+      'badNonce',
+      'badSignature',
+      'wrongAudience',
+      'missingGroup',
+      'wrongAssurance',
+      'ok',
+    ]) {
+      const login = await fetch(base + '/sso', { redirect: 'manual' })
+      assert.equal(login.status, 302)
+      const Cookie = login.headers.get('set-cookie')!.split(';')[0]
+      query = new URL(login.headers.get('location')!).searchParams
+      assert.equal(query.get('code_challenge_method'), 'S256')
+      assert.equal(query.get('acr_values'), sso.acr)
+      const params = new URLSearchParams({ code, state: code === 'badState' ? 'wrong' : query.get('state')! })
+      const finish = () =>
+        fetch(base + '/sso/callback?' + params, { redirect: 'manual', headers: { Cookie } })
+      const response = await finish()
+      assert.equal(response.headers.get('location'), code === 'ok' ? '/' : '/?sso=denied', code)
+      if (code === 'ok') {
+        const session = response.headers
+          .getSetCookie()
+          .find((c) => c.startsWith('backlogbear='))!
+          .split(';')[0]
+        const state = await (await fetch(base + '/state', { headers: { Cookie: session } })).json()
+        assert.equal(state.me.email, claims.email)
+        assert.equal(state.me.admin, true)
+        assert.equal(state.security.integrations, false)
+        assert.equal((await finish()).headers.get('location'), '/?sso=denied')
+      }
+    }
+  })
+}

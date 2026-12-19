@@ -4,7 +4,7 @@ This guide covers the **standard** profile. For an isolated installation, follow
 
 ## Deployment
 
-Run one instance per workspace. The production image runs Node.js as the unprivileged node user with a read-only application filesystem. The writable data directory is mounted at `/data`. The Compose project name determines the volume name. Keep it stable across updates. The health endpoint is `GET /api/health`.
+Run one instance per workspace. The production image runs the Rust server as UID and GID 1000 with a read-only application filesystem. The writable data directory is mounted at `/data`. The Compose project name determines the volume name. Keep it stable across updates. The health endpoint is `GET /api/health`.
 
 Run `docker compose up -d --build` from the directory containing `compose.yaml`. Check startup with `docker compose ps` and `docker compose logs --tail=80 backlogbear`. The app serves the SPA and its API at the root of the same origin. Create the first account on loopback before exposing the service.
 
@@ -18,11 +18,11 @@ Set options in a local `.env` file or supply them through your deployment system
 | BACKLOGBEAR_AI_URL | empty | Chat API base including its prefix |
 | BACKLOGBEAR_AI_MODEL | empty | Model identifier served by that API |
 | BACKLOGBEAR_AI_PRIVACY | redact | Filter common identifiers in requests sent to the model. Options are redact, block and off. |
-| BACKLOGBEAR_AI_KEY | empty | Optional bearer key for all workspace users. Native Node can read BACKLOGBEAR_AI_KEY_FILE instead. |
+| BACKLOGBEAR_AI_KEY | empty | Optional bearer key for all workspace users. The native server can read BACKLOGBEAR_AI_KEY_FILE instead. |
 | BACKLOGBEAR_AI_ALLOWED_MODELS | default model only | Comma-separated aliases for the chat model selector. Include BACKLOGBEAR_AI_MODEL. |
 | BACKLOGBEAR_AI_PERSONAL_KEYS | false | Let users supply a key for one chat at the configured endpoint. Requires HTTPS to the model or loopback, disabled in isolated mode. |
 | BACKLOGBEAR_INTEGRATIONS | true | Allow project tokens, the HTTP tools API, OpenAPI and the MCP adapter on standard installations. |
-| HOST | 127.0.0.1 | Native Node listen address |
+| HOST | 127.0.0.1 | Native server listen address |
 | PORT | 3000 | Native production port. Development defaults to 5173 |
 | BACKLOGBEAR_DB | data/backlogbear.sqlite | Native production SQLite path. Docker uses /data/backlogbear.sqlite |
 | BACKLOGBEAR_DEMO | true in development | Set false to use accounts when developing. Production always disables demo access |
@@ -47,9 +47,19 @@ Each issue can have a JPEG, PNG or WebP cover and up to ten supporting files. Ea
 
 Owners can [import and export CSV](jira.md#mapping-and-omissions). Protect these plaintext copies separately. Shared filters expose the query text to project members. Results always use the viewer's access. Private filters belong to the creator.
 
-The server reads a versioned workspace document, scopes each response to the caller and serializes writes. A full refresh includes all issues the user can see, excluding attachment bytes. Clients poll every 12 seconds while visible. Reopen stale forms after an HTTP 409. Use a local filesystem with SQLite locking and one application process. PostgreSQL uses the same document model. Large installations should benchmark contention, memory, audit growth and recovery.
+The server reads a versioned workspace document, scopes each response to the caller and serializes writes. A full refresh includes all issues the user can see, excluding attachment bytes. Single-issue edits can return the changed issue and filtered activity. The server still writes the full document. For unencrypted workspaces the service can reuse a single parsed document after checking its database revision. It recalculates permissions for each request. Encrypted installations skip this cache. Clients poll every 12 seconds while visible. Reopen stale forms after an HTTP 409. Use a local filesystem with SQLite locking and one application process. PostgreSQL uses the same document model. Large installations should benchmark contention, memory, audit growth and recovery.
 
-Native Node can use `DATABASE_URL_FILE` with a PostgreSQL connection URL. A new encrypted installation can set `BACKLOGBEAR_DATA_KEY_FILE` and `BACKLOGBEAR_AUDIT_KEY_FILE` to separate files containing 64 random hexadecimal characters each. `BACKLOGBEAR_REQUIRE_MFA=true` requires a data key for local accounts. Enabling encryption on an existing plaintext database requires a separate migration. The server refuses mismatched keys. See [hospital deployment](hospital.md) for a complete working configuration.
+The native server can use `DATABASE_URL_FILE` with a PostgreSQL connection URL. A new encrypted installation can set `BACKLOGBEAR_DATA_KEY_FILE` and `BACKLOGBEAR_AUDIT_KEY_FILE` to separate files containing 64 random hexadecimal characters each. `BACKLOGBEAR_REQUIRE_MFA=true` requires a data key for local accounts. Enabling encryption on an existing plaintext database requires a separate migration. The server refuses mismatched keys. See [hospital deployment](hospital.md) for a complete working configuration.
+
+## Upgrading to the Rust server
+
+1. Stop the previous application process and back up its database, configuration, data key and audit key. Preserve the volume name or original database path. Test on a copy before switching a live installation.
+2. Keep the same database, encryption settings, identity provider and owner. Rust reads the existing SQLite and PostgreSQL schema, issue documents, attachments, password hashes and audit records. The server recognizes the previous `JEERUH_` and `VIRA_` variable prefixes and database filenames. Conflicting values or multiple candidate databases cause startup to fail.
+3. For Compose, rebuild with `docker compose up -d --build` using the same project name, file set and data volume. For native installs, follow the [source build](../README.md#develop-locally) and start the release executable from the directory containing `dist/`. The executable reads `.env` in its working directory. Production defaults to loopback on port 3000. Omit `--dev` for every real workspace.
+4. Check `GET /api/health`, sign in, open an existing issue and download a known attachment. Save a test change and verify the audit export. For OIDC, test the [signed token requirements](identity.md) before switching traffic.
+5. If validation fails, stop Rust before returning to the previous image and database backup. Keep the new database separate to avoid discarding any intervening writes. Never run both servers against the same live workspace during a cutover.
+
+The standalone service requires the release executable, the compiled `dist/` directory and platform TLS libraries. On Debian 12 these are provided by `libssl3` and `ca-certificates`. An optional OpenAI-compatible endpoint, local inference service and the Node.js MCP client adapter remain separate processes.
 
 ## Developer access
 
@@ -111,7 +121,7 @@ docker compose start backlogbear
 tar -tzf "$backup"
 ```
 
-Keep the application version and environment configuration with the backup, stored separately from any public repository. For native Node, stop the server before copying the entire database directory including any WAL and SHM files.
+Keep the application version and environment configuration with the backup, stored separately from any public repository. For the native server, stop the server before copying the entire database directory including any WAL and SHM files.
 
 Restore a trusted archive into a **fresh** Compose project and volume. Replace the example filename with the backup path. Choose an unused local port when testing alongside another deployment.
 
@@ -122,7 +132,7 @@ docker compose -p backlogbear-restored run --rm -T --no-deps backlogbear tar -xz
 docker compose -p backlogbear-restored up -d
 ```
 
-The node user in the container needs write access to the restored files. Check ownership if your host changes numeric IDs while copying. Verify sign-in, issues and attachments on the restored service before switching traffic. Keep the old volume through verification.
+The service user (UID 1000) in the container needs write access to the restored files. Check ownership if your host changes numeric IDs while copying. Verify sign-in, issues and attachments on the restored service before switching traffic. Keep the old volume through verification.
 
 ## Upgrading to Backlog Bear
 
@@ -140,7 +150,7 @@ After restarting, confirm you see the expected workspace, issues and attachments
 
 ## Upgrades
 
-Version 0.5 adds the `integration_tokens` table. SQLite and self-managed schema initialization create it automatically. With `BACKLOGBEAR_MANAGED_SCHEMA=true`, rerun the matching [provisioning step](../server/provision.ts) with database administrator credentials before starting the updated app. Decide whether to allow developer tokens before opening access to your team. Existing project setup links ending in `/setup` continue to work.
+Version 0.5 adds the `integration_tokens` table. SQLite and self-managed schema initialization create it automatically. With `BACKLOGBEAR_MANAGED_SCHEMA=true`, rerun the matching [provisioning step](../backend/src/db.rs) using `backlogbear provision` with database administrator credentials before starting the updated app. Decide whether to allow developer tokens before opening access to your team. Existing project setup links ending in `/setup` continue to work.
 
 Back up first. From the same project directory, replace the source with the next release, preserve `.env` and run `docker compose up -d --build`. Check the service health and sign in. Avoid `docker compose down -v` on a live installation because it removes the data volume.
 

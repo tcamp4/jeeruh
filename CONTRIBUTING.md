@@ -1,21 +1,29 @@
 # Contributing to Backlog Bear
 
-Use Node.js 24. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `BACKLOGBEAR_DEMO=false` and a dedicated `BACKLOGBEAR_DB` development path. Restart the dev server after server-side edits.
+Use Rust 1.92 or newer with rustfmt, Node.js 24, a C compiler and OpenSSL. Linux builds also require the OpenSSL development headers and pkg-config. Install with `npm ci`, then start the seeded development workspace with `npm run dev`. To work on authentication with a fresh database, set `BACKLOGBEAR_DEMO=false` and a dedicated `BACKLOGBEAR_DB` development path. Restart the dev server after server-side edits.
 
 ## Code map
 
 - `src/` contains the React workspace, board, dialogs, agent and responsive styles.
 - `shared/model.ts` defines the data contract, board scope and graph helpers.
 - `shared/search.ts`, `shared/csv.ts` and `shared/reports.ts` handle query evaluation, Jira data mapping and sprint metrics.
-- `server/api.ts` and `server/store.ts` hold the HTTP and storage layers. See `server/database.ts` for SQLite and PostgreSQL.
-- `server/security.ts`, `server/oidc.ts`, `server/privacy.ts` and `server/permissions.ts` enforce security controls.
+- `backend/src/api.rs` serves HTTP. `backend/src/db.rs` handles SQLite and PostgreSQL, transactions, provisioning and audit integrity.
+- `backend/src/config.rs`, `auth.rs`, `sso.rs`, `crypto.rs` and `access.rs` enforce startup policy, identity, session and visibility checks.
 - `deploy/` and `scripts/` contain the offline installation, Kubernetes and recovery tooling.
-- `server/actions.ts` applies workspace edits. `server/workflows.ts` validates fields and transitions, runs automation rules and records observations.
-- `server/files.ts` validates supporting files and checks access for upload, removal and download.
-- `server/agent.ts` and `server/triage.ts` implement model integration and local analysis.
-- [Build with Backlog Bear](docs/developers.md) covers developer tokens, the standup client and extending the API. `server/catalog.ts` defines the request schemas used by HTTP, MCP and OpenAPI. `server/integrations.ts` scopes reads and routes writes through `server/changes.ts`.
+- `backend/src/actions.rs` applies workspace edits. `backend/src/workflow.rs` validates fields and transitions, runs automation rules and records observations.
+- `backend/src/files.rs` validates supporting files and checks access for upload, removal and download.
+- `backend/src/agent.rs` implements model integration, privacy filtering and local analysis.
+- [Build with Backlog Bear](docs/developers.md) covers developer tokens, the standup client and extending the API. `server/catalog.ts` defines the request schemas used by HTTP, MCP and OpenAPI. `backend/src/tools.rs` scopes reads and routes writes through `Tx::commit`. `backend/src/search.rs` evaluates tool queries.
 - `src/ProjectActions.tsx` binds project settings to the project selected in the menu. Workspace settings live in `src/Overlays.tsx`.
-- `tests/` exercises the actual HTTP API against in-memory databases. The model fixture runs on loopback. The MCP tests launch the adapter using the official client SDK and exercise the [example](examples/standup.mjs).
+- `tests/` starts the Rust binary against temporary SQLite databases initialized by the previous server. Model and HTTPS identity fixtures run on loopback. The MCP tests launch the adapter using the official client SDK and exercise the [example](examples/standup.mjs).
+
+## Backend workflow
+
+Run `cargo test --manifest-path backend/Cargo.toml --locked` for the Rust tests. `npm test` also exercises the API and MCP adapter against the compiled service. For a temporary PostgreSQL cluster, put `initdb`, `pg_ctl` and `psql` on your path and run `BACKLOGBEAR_TEST_PG=1 npm test` as an unprivileged user. This test uses a private Unix socket. It ignores any existing database URL.
+
+The previous Node implementation remains a compatibility reference for the tests and benchmarks. `npm run test:legacy` runs the original HTTP implementation. Run `npm run contracts` after changing the shared request schemas, catalog or demo seed. Commit the generated JSON under `backend/assets/` so a Rust build needs only Cargo. Keep database schema changes compatible with the SQL fixtures in that directory.
+
+`npm run benchmark` compares the Node and release Rust servers with synthetic SQLite databases containing 100 to 10,000 issues. It reports medians from 11 timed requests after three warmups. Request time includes receiving the body. JSON parsing and decompressed response sizes are reported separately. This single-client check cannot predict performance under concurrent production traffic.
 
 ## Public website
 

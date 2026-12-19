@@ -367,14 +367,38 @@ function App() {
   })
 
   async function act(action: Action, message?: string, version?: number) {
-    return mutate('action', { revision: version ?? revision.current, action }, message)
+    const base = version ?? revision.current
+    const deltaFor = action.type === 'update' && data?.revision === base ? data.me.id : undefined
+    return mutate('action', { revision: base, action, deltaFor }, message)
   }
   async function mutate(path: string, body: unknown, message?: string, image?: File, files: File[] = []) {
     if (pending.current) return false
     pending.current = true
     setBusy(true)
     try {
-      let next = await request<Snapshot>(path, body)
+      type Edit = Pick<Snapshot, 'me' | 'activity' | 'revision'> & { delta: Snapshot['issues'][number] }
+      const response = await request<Snapshot | Edit>(path, body)
+      let next: Snapshot
+      if ('delta' in response) {
+        const { delta, me, activity, revision: saved } = response
+        if (
+          !data ||
+          user.current !== me.id ||
+          data.me.id !== me.id ||
+          data.revision + 1 !== saved ||
+          !data.issues.some((i) => i.id === delta.id)
+        ) {
+          await refresh(true)
+          return true
+        }
+        next = {
+          ...data,
+          me,
+          activity,
+          revision: saved,
+          issues: data.issues.map((i) => (i.id === delta.id ? delta : i)),
+        }
+      } else next = response
       update(next)
       if (image) {
         const id = next.issues[0].id

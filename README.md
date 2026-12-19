@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://backlogbear.com">Website</a> &nbsp;·&nbsp;
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
+  <a href="#performance">Performance</a> &nbsp;·&nbsp;
   <a href="#models-and-keys">LiteLLM &amp; keys</a> &nbsp;·&nbsp;
   <a href="#connect-mcp">MCP</a> &nbsp;·&nbsp;
   <a href="#inside-backlog-bear">Product tour</a> &nbsp;·&nbsp;
@@ -25,7 +26,7 @@
 
 [![An Orbit sprint with Backlog Bear proposing two assignments and waiting for approval](docs/screenshots/agent.webp)](docs/screenshots/agent.webp)
 
-**New in 0.5** &nbsp; Choose a model through [LiteLLM](#models-and-keys), connect an assistant over [MCP](#connect-mcp) or build a [standup script](examples/standup.mjs). Workspace owners can now open **⋯** beside any project name to edit that project's settings and access.
+**Now running on Rust** &nbsp; In a local workspace with 10,000 issues, the median time to edit a title dropped from **179.54 ms to 79.36 ms** with compact replies. [Compare all four workspace sizes](#performance) or [upgrade an existing installation](docs/self-hosting.md#upgrading-to-the-rust-server).
 
 ## Quick start
 
@@ -70,6 +71,23 @@ The download container exits successfully once the weights are ready. Docker vol
 If port 3000 is busy, set `BACKLOGBEAR_PORT=3100` in a local `.env` file before starting and open [port 3100](http://127.0.0.1:3100). For a remote machine, forward the default port with `ssh -L 3000:127.0.0.1:3000 you@your-host` and open the local URL.
 
 </details>
+
+## Performance
+
+When you rename an issue, the Rust server can return the changed issue and activity updates without sending the whole board again. At **10,000 issues**, that cut the response from **5.8 MB to 3 KB** after decompression. Clients that need the full workspace can still request it.
+
+| Issues | Node.js full | Rust full | Rust compact | Compact speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 4.68 ms | 4.34 ms | **3.27 ms** | 1.4× |
+| 1,000 | 16.79 ms | 11.24 ms | **7.85 ms** | 2.1× |
+| 5,000 | 88.22 ms | 67.78 ms | **28.32 ms** | 3.1× |
+| 10,000 | 179.54 ms | 161.45 ms | **79.36 ms** | 2.3× |
+
+Speedup compares the previous Node.js server with Rust using compact replies. The two full columns show the same edit with a full workspace response. [Explore the chart](https://backlogbear.com/#performance).
+
+**How we measured** &nbsp; One client sent a title edit over local HTTP to a synthetic workspace in an unencrypted SQLite file. Each value is the median of 11 requests after 3 warmups, from sending `POST /api/action` through receiving the response body. JSON parsing and UI rendering are excluded. Full workspace reads varied across runs. These results don't predict AI latency or performance under concurrent load.
+
+On the same Apple Silicon Mac, Node.js 24.4.1 ran natively and Rust 1.92.0 ran an x86-64 release build under Rosetta. To measure your own hardware, [install the build tools](#develop-locally), run `npm ci`, then `npm run benchmark`. The [benchmark script](scripts/benchmark.mjs) uses temporary databases. [See the recorded results](docs/benchmark.json), including reads, parsing time and exact byte counts.
 
 ## Models and keys
 
@@ -238,14 +256,27 @@ Backlog Bear runs one workspace per installation with a single application repli
 
 ## Develop locally
 
-Use **Node.js 24** and npm. The demo opens a fictional workspace with three projects. It automatically signs in as an owner, so keep it on loopback.
+Backlog Bear runs a [Rust HTTP server](backend/src/main.rs) with a React and TypeScript interface. The production container includes the server and compiled web assets. Node.js is used for UI development, tests and the separate MCP adapter.
+
+For a source checkout, install **Rust 1.92 or newer**, **Node.js 24**, npm and a C compiler. On Debian or Ubuntu, install `build-essential pkg-config libssl-dev`. The Docker quick start includes the build tools.
+
+The demo signs you in as the owner of three fictional projects. Keep it on loopback.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the [local demo](http://127.0.0.1:5173). The sample database lives in `data/demo.sqlite`. Run `npm test` for the test suite and `npm run build` for type checking and the production build. To run without Docker, use `npm start` after building. It serves a separate workspace at [port 3000](http://127.0.0.1:3000).
+Open the [local demo](http://127.0.0.1:5173). Vite forwards API requests to Rust. The sample database lives in `data/demo.sqlite`. Restart after editing Rust code.
+
+For a separate production workspace at [port 3000](http://127.0.0.1:3000), run these commands from the repository root.
+
+```sh
+npm run build
+./backend/target/release/backlogbear
+```
+
+`npm start` also launches the release server. Run `npm test` for the Rust and integration tests, or `npm run benchmark` to compare local synthetic workloads. Existing installations should follow the [Rust upgrade steps](docs/self-hosting.md#upgrading-to-the-rust-server) before switching.
 
 Build the public website separately with `npm run site:build`. See [website development](CONTRIBUTING.md#public-website) for the preview and deployment steps.
 

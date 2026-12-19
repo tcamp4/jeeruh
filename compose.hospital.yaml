@@ -36,7 +36,7 @@ services:
   provision:
     <<: *locked
     image: backlogbear:0.5.1
-    command: ["node","--experimental-strip-types","server/provision.ts"]
+    command: ["backlogbear","provision"]
     healthcheck: {disable: true}
     environment:
       BACKLOGBEAR_POSTGRES_ADMIN_FILE: /run/secrets/admin-url
@@ -62,7 +62,7 @@ services:
       BACKLOGBEAR_AI_ALLOWED_MODELS: backlogbear-local
       BACKLOGBEAR_AI_PRIVACY: ${BACKLOGBEAR_AI_PRIVACY:-${JEERUH_AI_PRIVACY:-${VIRA_AI_PRIVACY:-block}}}
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD","backlogbear","healthcheck"]
       interval: 5s
       timeout: 3s
       retries: 20

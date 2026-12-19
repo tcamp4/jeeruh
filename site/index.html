@@ -30,6 +30,7 @@
       <a href="#product">Product</a>
       <a href="#ai">Local AI</a>
       <a href="#developers">Developers</a>
+      <a href="#performance">Performance</a>
       <a href="@repo#readme">Docs {{ArrowUpRight}}</a>
     </nav>
     <a class="source" href="@repo"><svg aria-hidden="true"><use href="#git"/></svg> GitHub {{ArrowUpRight}}</a>
@@ -38,7 +39,7 @@
   <main id="main">
     <div class="sky" aria-hidden="true"><canvas></canvas></div>
     <section class="hero" aria-labelledby="title">
-      <a class="announcement" href="#developers"><span>{{Sparkles}} v0.5</span> MCP support is here {{ChevronRight}}</a>
+      <a class="announcement" href="#performance"><span>{{Gauge}} Rust</span> 79 ms median title edit at 10k issues {{ChevronRight}}</a>
       <h1 id="title">Issue tracking,<br><em>on your terms.</em></h1>
       <p>Plan sprints and track issues with an AI agent that asks before it edits.<br class="desktop"> Open source. Run the board and the model on your own servers.</p>
       <div class="actions"><a class="button main" href="#start">Start self-hosting {{ArrowRight}}</a><a class="button" href="@repo"><svg aria-hidden="true"><use href="#git"/></svg> View on GitHub</a></div>
@@ -108,6 +109,22 @@
 console.<u>log</u>(sprint.name, sprint.done,
   <strong>'of'</strong>, sprint.total, <strong>'done'</strong>)</code></pre>
         <div class="out">{{ChevronRight}} Sprint 24 &nbsp; 6 of 18 done</div>
+      </div>
+    </section>
+    <section class="spot wide" id="performance" aria-labelledby="bench-title">
+      <div class="story">
+        <span class="eyebrow">{{Gauge}} Rust backend</span>
+        <h2 id="bench-title">Faster edits.<br><em>Smaller replies.</em></h2>
+        <p>In our test with 10,000 issues, the median time to edit a title fell from <b>179.54 ms to 79.36 ms</b>. The Rust server can send the changed issue and recent activity without resending the entire board. That cut the reply from <b>5.8 MB to 3 KB</b>.</p>
+        <a class="textlink" href="@repo#performance">Run the benchmark {{ArrowUpRight}}</a>
+      </div>
+      <div class="benchmark">
+        <div class="chart-heading"><h3>Median title edit</h3><span>Lower is better</span></div>
+        <fieldset>
+          <legend>Issues in the workspace</legend>
+          <!-- benchmark -->
+        </fieldset>
+        <p>One local client, synthetic issues and unencrypted SQLite. Median of 11 edits after 3 warmups. Sizes after decompression. <a href="@repo/blob/main/docs/benchmark.json">View data</a></p>
       </div>
     </section>
     <section class="install" id="start">

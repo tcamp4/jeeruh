@@ -9,7 +9,39 @@ const out = site + 'dist/'
 const root = site + '../'
 await mkdir(out, { recursive: true })
 const repo = 'https://github.com/tcamp4/backlogbear'
-const html = await readFile(site + 'index.html', 'utf8')
+const { results } = JSON.parse(await readFile(root + 'docs/benchmark.json', 'utf8'))
+
+// Ship all four comparisons as HTML so keyboard selection works without client JS.
+function comparison(size) {
+  const rows = results.filter((row) => row.size === size)
+  const timing = (name) => rows.find((row) => row.server === name).editMs
+  const baseline = timing('Node')
+  const compact = timing('Rust compact')
+  const max = Math.max(...rows.map((row) => row.editMs))
+  const id = 'issues-' + size
+  const label = size.toLocaleString('en-US')
+  const bar = (name, ms) => `
+    <div class="timing">
+      <span>${name}</span><strong>${ms.toFixed(2)} ms</strong>
+      <svg width="100%" height="10" aria-hidden="true">
+        <rect width="${((ms / max) * 100).toFixed(2)}%" height="10" rx="5"/>
+      </svg>
+    </div>`
+  return `
+    <input type="radio" name="issues" id="${id}" ${size === 10000 ? 'checked' : ''}>
+    <label for="${id}">${label}</label>
+    <figure aria-label="Median title edit with ${label} issues">
+      ${bar('Node.js · full', baseline)}
+      ${bar('Rust · full', timing('Rust'))}
+      ${bar('Rust · compact', compact)}
+      <figcaption>Rust compact vs. Node.js <strong>${(baseline / compact).toFixed(1)}× faster</strong></figcaption>
+    </figure>`
+}
+
+const html = (await readFile(site + 'index.html', 'utf8')).replace(
+  '<!-- benchmark -->',
+  [100, 1000, 5000, 10000].map(comparison).join(''),
+)
 const page = html.replaceAll('@repo', repo).replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (!Object.hasOwn(icons, name)) throw new Error('Unknown icon ' + name)
   return renderToStaticMarkup(createElement(icons[name], { size: 18, strokeWidth: 1.8, 'aria-hidden': true }))
@@ -23,7 +55,10 @@ for (const file of ['site.css', 'site.js', 'sky.js', 'robots.txt', 'sitemap.xml'
 await mkdir(out + 'legacy/', { recursive: true })
 for (const file of ['index.html', 'robots.txt', 'sitemap.xml']) {
   const content = await readFile(out + file, 'utf8')
-  await writeFile(out + 'legacy/' + file, content.replaceAll('https://backlogbear.com/', 'https://jeeruh.com/'))
+  await writeFile(
+    out + 'legacy/' + file,
+    content.replaceAll('https://backlogbear.com/', 'https://jeeruh.com/'),
+  )
 }
 for (const [from, to] of [
   ['public/backlogbear.svg', 'backlogbear.svg'],

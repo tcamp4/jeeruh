@@ -11,9 +11,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: rustup toolchain install 1.92.0 --profile minimal --component rustfmt
+      - run: rustup override set 1.92.0
       - run: npm ci
+      - run: npm run contracts && git diff --exit-code -- backend/assets
       - run: npm run format:check
+      - run: echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
       - run: npm test
+        env:
+          BACKLOGBEAR_TEST_PG: '1'
       - run: npm run build
       - run: npm run site:build
       - run: docker compose config -q

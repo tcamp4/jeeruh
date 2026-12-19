@@ -1,3 +1,4 @@
+import { startNative } from './native.ts'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { createServer } from 'node:http'
@@ -48,9 +49,28 @@ const account = {
 
 async function fixture(t: TestContext, demo = true, model: Model | null = null, env: NodeJS.ProcessEnv = {}) {
   const config = settings(env)
-  const store = new Store(':memory:', demo, config)
-  t.after(() => store.db.close())
-  const base = await listen(t, createServer(appFor(store, model, config.policy)))
+  const binary = process.env.BACKLOGBEAR_TEST_BINARY
+  const dir = binary ? await mkdtemp(join(tmpdir(), 'backlogbear-test-')) : ''
+  const file = binary ? join(dir, 'test.sqlite') : ':memory:'
+  const store = new Store(file, demo, config)
+  let server: Awaited<ReturnType<typeof startNative>> | undefined
+  t.after(async () => {
+    await server?.stop()
+    await store.db.close()
+    if (dir) await rm(dir, { recursive: true, force: true })
+  })
+  await store.ready
+  const launch = async () =>
+    binary
+      ? (server = await startNative(binary, dir, file, demo, model, env)).url
+      : await listen(t, createServer(appFor(store, model, config.policy)))
+  let base = await launch()
+  const reload = async () => {
+    if (server) {
+      await server.stop()
+      base = await launch()
+    }
+  }
   async function post(path: string, body: unknown, cookie = '', status = 200) {
     const response = await fetch(base + '/api/' + path, {
       method: 'POST',
@@ -66,7 +86,7 @@ async function fixture(t: TestContext, demo = true, model: Model | null = null, 
   }
   const write = (revision: number, action: Action, status = 200) =>
     post('action', { revision, action }, '', status)
-  return { base, post, read, write, store }
+  return { base, post, read, write, store, reload }
 }
 
 for (const [oldName, header] of [
@@ -411,7 +431,7 @@ test('project and issue access applies to activity, dependencies, images, AI, ba
     }),
   )
   const model: Model = { url: endpoint, name: 'test', privacy: 'redact' }
-  const { post, base, read } = await fixture(t, false, model)
+  const { post, base, read, reload } = await fixture(t, false, model)
   const owner = (await post('register', account)).cookie
   const invite = (await post('invite', {}, owner)).data.token
   const guest = (await post('register', { ...account, invite, email: 'team@example.test', name: 'Tester' }))
@@ -480,6 +500,24 @@ test('project and issue access applies to activity, dependencies, images, AI, ba
   await run(guest, { type: 'update', id: shared, fields: { restrictedTo: [uid] } }, 403)
   await run(guest, { type: 'update', id: shared, fields: { blockedBy: [id] } }, 404)
   await run(guest, { type: 'delete', id: shared }, 403)
+  if (process.env.BACKLOGBEAR_TEST_BINARY) {
+    // Populate the document with an owner read before requesting a guest delta.
+    const { revision } = await read(owner)
+    const { data: compact } = await post(
+      'action',
+      { revision, deltaFor: uid, action: { type: 'update', id: shared, fields: { points: 7 } } },
+      guest,
+    )
+    const visible = await read(guest)
+    assert.deepEqual(compact.delta, visible.issues[0])
+    assert.deepEqual(compact.delta.blockedBy, [])
+    // PRJ-1 is both the first sprint's ID and the hidden issue key.
+    assert.equal(compact.delta.sprint, active(state.projects[0]).id)
+    assert.deepEqual(compact.activity, visible.activity)
+    assert.ok(visible.activity.every((event) => event.issue !== id))
+    assert.doesNotMatch(JSON.stringify(compact), /Confidential project detail/)
+    assert.deepEqual((await read(owner)).issues[0].blockedBy, [id])
+  }
   await run(guest, { type: 'update', id: shared, fields: { blockedBy: [] } })
   assert.deepEqual((await read(owner)).issues[0].blockedBy, [id])
   const prompt = {
@@ -494,6 +532,7 @@ test('project and issue access applies to activity, dependencies, images, AI, ba
   assert.ok(!forwarded.includes(id))
   forwarded = ''
   model.privacy = 'block'
+  await reload()
   await post('ask', prompt, guest, 422)
   assert.equal(forwarded, '')
   await access('none')
@@ -1178,3 +1217,87 @@ test(
     assert.ok(!(stdout + stderr).includes(token))
   },
 )
+
+test('an encrypted legacy workspace, its owner password, live session and audit chain survive upgrade', async (t) => {
+  const { firstWorkspace, passwordHash } = await import('../server/store.ts')
+  const env = { BACKLOGBEAR_DATA_KEY: 'a'.repeat(64), BACKLOGBEAR_AUDIT_KEY: 'b'.repeat(64) }
+  const { store, read, post, reload } = await fixture(t, false, null, env)
+  const hash = await passwordHash(account.password)
+  const token = await store.tx(async (tx) => {
+    await tx.init(firstWorkspace(account.workspace, false))
+    await tx.addUser({ name: account.name, id: 'first', admin: true }, account.email, hash)
+    await tx.audit({ actor: 'first', action: 'workspace.create' })
+    return tx.newSession('first', settings(env).policy)
+  })
+  await reload()
+  const legacy = await read('vira=' + token)
+  assert.equal(legacy.me.email, account.email)
+  const { cookie } = await post('login', { email: account.email, password: account.password })
+  await post(
+    'action',
+    {
+      revision: legacy.revision,
+      action: {
+        type: 'create',
+        project: 'PRJ',
+        fields: { ...issueDefaults(null), title: 'New work after upgrade' },
+      },
+    },
+    cookie,
+  )
+  const saved = await store.tx((tx) => tx.load())
+  assert.equal(saved.data.issues[0].title, 'New work after upgrade')
+  assert.ok((await store.tx((tx) => verify(tx.q, store.key, true))).count > 1)
+  await reload()
+  assert.equal((await read(cookie)).issues[0].id, 'PRJ-1')
+})
+
+if (process.env.BACKLOGBEAR_TEST_BINARY) {
+  test('compact edits match the full state and always fall back on visibility or account changes', async (t) => {
+    const { post, read } = await fixture(t)
+    const before = await read()
+    const change = { type: 'update', id: 'ORB-142', fields: { title: 'Change this one issue' } }
+    const args = { revision: before.revision, action: change, deltaFor: before.me.id }
+    const { data } = await post('action', args)
+    assert.equal(data.issues, undefined)
+    assert.equal(data.delta.id, change.id)
+    const after = await read()
+    assert.deepEqual(
+      {
+        ...before,
+        activity: data.activity,
+        me: data.me,
+        revision: data.revision,
+        issues: before.issues.map((i) => (i.id === change.id ? data.delta : i)),
+      },
+      after,
+    )
+    await post('action', args, '', 409)
+    const other = await post('action', { ...args, revision: after.revision, deltaFor: 'different' })
+    assert.deepEqual(other.data, await read())
+    const restricted = await post('action', {
+      ...args,
+      revision: other.data.revision,
+      action: { ...change, fields: { restrictedTo: [before.me.id] } },
+    })
+    assert.deepEqual(restricted.data, await read())
+  })
+}
+
+if (process.env.BACKLOGBEAR_TEST_BINARY) {
+  test('a newer database revision invalidates the parsed document before an edit', async (t) => {
+    const { store, read, post } = await fixture(t)
+    const before = await read()
+    await store.tx(async (tx) => {
+      const { data, revision } = await tx.load()
+      data.name = 'External revision'
+      await tx.save(data, revision)
+    })
+    const action = { type: 'update', id: 'ORB-142', fields: { title: 'Overlapping change' } }
+    await post('action', { revision: before.revision, action, deltaFor: before.me.id }, '', 409)
+    const after = await read()
+    assert.equal(after.name, 'External revision')
+    assert.equal(after.revision, before.revision + 1)
+    assert.deepEqual(after.issues, before.issues)
+  })
+}

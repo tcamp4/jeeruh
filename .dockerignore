@@ -10,3 +10,5 @@
 !public/
 !shared/
 !LICENSE
+!backend/
+backend/target/

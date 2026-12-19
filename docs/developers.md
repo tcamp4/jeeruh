@@ -141,5 +141,5 @@ The response contains `applied: true`, the issue `id` and the new `revision`. Re
 ## Add a tool
 
 1. Add a strict input schema, a description and an explicit `write` flag to [the catalog](../server/catalog.ts). The [MCP adapter](../server/mcp.ts) and [OpenAPI document](../server/openapi.ts) read that catalog.
-2. Implement the handler in [integrations.ts](../server/integrations.ts). Read from the scoped, visibility-filtered issues. Return only necessary fields and record the access. Route writes through [commitAction](../server/changes.ts) so browser and API edits use the same checks.
+2. Run `npm run contracts` to refresh the bundled JSON schemas and OpenAPI document. Implement the handler in [tools.rs](../backend/src/tools.rs). Read from the scoped, visibility-filtered issues. Return only necessary fields and record the access. Route writes through [Tx::commit](../backend/src/actions.rs) so browser and API edits use the same checks.
 3. Add HTTP and stdio client coverage in [api.test.ts](../tests/api.test.ts). Include permission loss, hidden issues and stale revisions. Update the tool table and run the [contributor checks](../CONTRIBUTING.md#before-opening-a-pull-request).

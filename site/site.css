@@ -585,6 +585,118 @@ h2 {
 .devlinks a:hover {
   color: #ffbe96;
 }
+#performance .textlink {
+  margin-top: 24px;
+}
+.benchmark {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: #d2cede;
+}
+.chart-heading,
+.timing,
+.benchmark figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chart-heading h3 {
+  margin: 0;
+  color: white;
+}
+.benchmark fieldset {
+  position: relative;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 22px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.benchmark legend {
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 8px;
+}
+.benchmark input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.benchmark label {
+  text-align: center;
+  cursor: pointer;
+  padding: 10px 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.benchmark label:hover {
+  background: #ffffff0c;
+}
+.benchmark input:checked + label {
+  background: #e6632f26;
+  border-color: #ef8d5c88;
+  color: var(--peach);
+}
+.benchmark input:focus-visible + label {
+  outline: 2px solid #ffdec6;
+  outline-offset: 2px;
+}
+.benchmark figure {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-top: 20px;
+}
+.benchmark input:not(:checked) + label + figure {
+  display: none;
+}
+.timing {
+  margin-bottom: 20px;
+}
+.timing strong {
+  color: white;
+  font-weight: 600;
+}
+.timing svg {
+  border-radius: 5px;
+  background: #ffffff0e;
+  fill: #90899e;
+}
+.timing:last-of-type,
+.timing:last-of-type strong,
+.benchmark figcaption strong {
+  color: var(--peach);
+}
+.timing:last-of-type svg {
+  fill: var(--peach);
+  filter: drop-shadow(0 1px 9px #ff814c33);
+}
+.benchmark figcaption {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.benchmark figcaption strong {
+  font:
+    650 21px/1.2 Manrope,
+    sans-serif;
+  letter-spacing: -0.7px;
+}
+.benchmark p,
+.chart-heading span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.benchmark p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
 .console {
   overflow: hidden;
   position: relative;
@@ -879,6 +991,8 @@ body:has(dialog[open]) {
   footer > div {
     gap: 14px;
   }
+}
+@media (max-width: 840px) {
   header {
     height: 70px;
     gap: 9px;
@@ -1071,6 +1185,16 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 350px) {
+  .announcement span svg {
+    display: none;
+  }
+  .announcement {
+    gap: 6px;
+    font-size: 11px;
+  }
+  #bench-title {
+    font-size: 44px;
+  }
   .source svg:first-child {
     display: none;
   }
