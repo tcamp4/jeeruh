@@ -124,15 +124,6 @@ for (const file of [
 ]) {
   await cp(site + file, out + file)
 }
-// Keep the original site's links live while DNS and TLS move to Backlog Bear.
-await mkdir(out + 'legacy/', { recursive: true })
-for (const file of ['index.html', 'robots.txt', 'sitemap.xml']) {
-  const content = await readFile(out + file, 'utf8')
-  await writeFile(
-    out + 'legacy/' + file,
-    content.replaceAll('https://backlogbear.com/', 'https://jeeruh.com/'),
-  )
-}
 for (const [from, to] of [
   ['public/backlogbear.svg', 'backlogbear.svg'],
   ['public/art/team.webp', 'team.webp'],

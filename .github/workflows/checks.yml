@@ -22,6 +22,7 @@ jobs:
           BACKLOGBEAR_TEST_PG: '1'
       - run: npm run build
       - run: npm run site:build
+      - run: sh site/test-origin.sh
       - run: docker compose config -q
       - run: docker compose -f compose.hospital.yaml config -q
       - run: docker compose -f compose.ai.yaml config -q

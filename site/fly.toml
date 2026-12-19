@@ -22,7 +22,7 @@ primary_region = "iad"
     timeout = "4s"
     grace_period = "5s"
     method = "GET"
-    path = "/"
+    path = "/healthz"
 
 [[vm]]
   cpu_kind = "shared"

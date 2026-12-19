@@ -1,47 +1,84 @@
 {
-  admin off
-  auto_https off
+	admin off
+	auto_https off
+	# Fly's HTTP handler overwrites this with the peer that connected to Fly.
+	# X-Forwarded-For and visitor-supplied Cloudflare headers are not proof.
+	servers {
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+		client_ip_headers Fly-Client-IP
+	}
 }
 
 :8080 {
-  @www host www.backlogbear.com
-  redir @www https://backlogbear.com{uri} permanent
-  @legacy_www host www.jeeruh.com
-  redir @legacy_www https://jeeruh.com{uri} permanent
-  @legacy {
-    host jeeruh.com
-    path / /index.html /robots.txt /sitemap.xml
-  }
-  rewrite @legacy /legacy{path}
-  # This host only serves static files, including the browser-only demo.
-  @api path /api /api/* /demo/api /demo/api/*
-  respond @api 404
-  root * /srv
-  encode zstd gzip
-  header {
-    -Server
-    Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'"
-    Referrer-Policy "no-referrer"
-    X-Content-Type-Options "nosniff"
-    Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    ?Cache-Control "no-cache"
-  }
-  # Only Vite's content-hashed files can be cached across releases.
-  @hashed {
-    path /demo/assets/*
-    file
-  }
-  header @hashed Cache-Control "public, max-age=31536000, immutable"
-  @media {
-    path *.webp *.woff2 *.svg *.png *.jpg *.mp4 *.webm
-    not path /demo/assets/*
-    file
-  }
-  header @media Cache-Control "public, max-age=3600, s-maxage=86400"
-  @stylesAndScripts {
-    path /site.css /site.js /tour.css /tour.js
-    file
-  }
-  header @stylesAndScripts Cache-Control "public, max-age=300"
-  file_server
+	# Only listen on the IPv4 interface used by Fly Proxy, not Fly private IPv6.
+	bind tcp4/0.0.0.0
+	header -Server
+
+	# Fly probes the machine directly, without its public HTTP proxy headers.
+	@health {
+		method GET
+		path /healthz
+		remote_ip private_ranges
+		not header Fly-Client-IP *
+	}
+	handle @health {
+		respond "ok" 200
+	}
+
+	# Keep old links working without exposing a second copy of the site.
+	@legacy host jeeruh.com www.jeeruh.com
+	handle @legacy {
+		redir https://backlogbear.com{uri} permanent
+	}
+
+	# Cloudflare's published origin-facing networks: https://www.cloudflare.com/ips/
+	@cloudflare {
+		host backlogbear.com www.backlogbear.com
+		remote_ip private_ranges
+		header Fly-Client-IP *
+		client_ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18
+		client_ip 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17
+		client_ip 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
+		client_ip 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	}
+	handle @cloudflare {
+		@www host www.backlogbear.com
+		redir @www https://backlogbear.com{uri} permanent
+		# This host only serves static files, including the browser-only demo.
+		@api path /api /api/* /demo/api /demo/api/*
+		respond @api 404
+		root * /srv
+		encode zstd gzip
+		header {
+			Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'"
+			Referrer-Policy "no-referrer"
+			X-Content-Type-Options "nosniff"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			?Cache-Control "no-cache"
+		}
+		# Only Vite's content-hashed files can be cached across releases.
+		@hashed {
+			path /demo/assets/*
+			file
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@media {
+			path *.webp *.woff2 *.svg *.png *.jpg *.mp4 *.webm
+			not path /demo/assets/*
+			file
+		}
+		header @media Cache-Control "public, max-age=3600, s-maxage=86400"
+		@stylesAndScripts {
+			path /site.css /site.js /tour.css /tour.js
+			file
+		}
+		header @stylesAndScripts Cache-Control "public, max-age=300"
+		file_server
+	}
+
+	handle {
+		header Cache-Control "no-store"
+		respond 403
+	}
 }
